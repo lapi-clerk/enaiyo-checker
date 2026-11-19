@@ -61,6 +61,32 @@ npm run build      # dist/index.html を作る
 npm run typecheck  # 型の確認
 ```
 
+### フォルダの構成
+
+```
+enaiyo-checker/
+├─ docs/
+│   └─ index.html     公開しているページ（npm run build の結果。GitHub Pages はここを公開しています）
+├─ src/               プログラムの本体（TypeScript）
+│   ├─ checks/        判定（項目ごとのファイル）
+│   ├─ ui/            画面（HTML の雛形・見た目・動き）
+│   ├─ charset.ts     使える文字の判定
+│   ├─ charset-data.ts 使える文字の表
+│   ├─ docx.ts        Word ファイルの読み取り
+│   ├─ model.ts       判定結果の形
+│   ├─ py.ts          文字・数値の細かな扱い
+│   ├─ xml.ts         XML の読み取り
+│   ├─ zip.ts         zip の読み取り
+│   └─ version.ts     版の番号
+├─ tools/
+│   └─ build.mjs      1 つの HTML ファイルにまとめる道具
+├─ vendor/
+│   └─ office.css     画面の共通の見た目
+├─ package.json・package-lock.json・tsconfig.json   開発用の設定
+├─ LICENSE
+└─ README.md
+```
+
 - `src/checks/` … 判定です。もとは Python で作ったツール（Windows 版）の判定を移したもので、
 その版と同じ結果になることを、検証用の文書 286 件で 1 字単位まで確かめています。
 - `src/charset-data.ts` … 使える文字の表（JIS 第1・第2水準など）です。もとの Python 版の判定を
