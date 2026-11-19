@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 外部への通信をすべて禁止する（ファイルはこのページの中だけで読み、どこにも送らない）。
+     ブラウザがこの指定を守るので、ページの作りに誤りがあっても外へは送られない -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>{{TITLE}}</title>
+<style>
+{{OFFICE_CSS}}
+</style>
+<style>
+{{APP_CSS}}
+</style>
+</head>
+<body>
+<header class="app">
+  <span class="name">{{TITLE}}</span>
+  <span class="ver">ブラウザ版 {{WEB_VERSION}}（判定は v{{ENGINE_VERSION}} と同じ）</span>
+  <div class="actions"><button type="button" class="sub" id="help-open">使い方</button></div>
+</header>
+
+<p class="lead">e内容証明でアップロードや「文書確認」のときにエラーになる原因を、送信の前に見つけます。</p>
+
+<label class="drop" id="drop" tabindex="0">
+  <input type="file" id="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+  <span class="drop-title" id="drop-title">ここに Word ファイル（.docx）をドロップ</span>
+  <span class="drop-sub" id="drop-sub">またはクリックしてファイルを選択</span>
+</label>
+
+<section id="empty" class="card">
+  <div class="card-head"><span class="title">チェックする内容</span></div>
+  <ul class="check-list">
+    <li>ハイパーリンク・均等割り付け・変更履歴・コメント・隠し文字</li>
+    <li>使えない文字（丸数字・単位記号・外字・異体字・半角カナなど）</li>
+    <li>文字サイズ・用紙と余白・ページ数・画像やテキストボックス</li>
+    <li>ファイル名の長さ・ファイル形式</li>
+  </ul>
+</section>
+
+<section id="result" hidden>
+  <div class="verdict" id="verdict" role="status">
+    <span class="verdict-icon" id="verdict-icon" aria-hidden="true"></span>
+    <div>
+      <div class="verdict-text" id="verdict-text"></div>
+      <div class="verdict-counts" id="verdict-counts"></div>
+    </div>
+  </div>
+  <div class="actions result-actions">
+    <button type="button" class="sub" id="copy">結果をコピーする</button>
+    <button type="button" class="sub" id="save">結果を保存する</button>
+  </div>
+  <div id="findings"></div>
+</section>
+
+<p class="local-note">※ このツールは目安です。最終的な判定は e内容証明の「文書確認」画面で行ってください。</p>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="modal-overlay" id="help" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-head">
+      <h2 id="help-title">使い方</h2>
+      <button type="button" class="modal-close" id="help-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body">
+      <h3>使い方</h3>
+      <ol>
+        <li>e内容証明に出す Word ファイル（.docx）を、画面の枠にドロップします（クリックして選ぶこともできます）。</li>
+        <li>判定の結果が出ます。項目を開くと、見つかった場所と Word での直し方が表示されます。</li>
+        <li>Word で直して保存し、もう一度ドロップして確かめます。</li>
+        <li>最後に、e内容証明の「文書確認」画面で確認します。</li>
+      </ol>
+      <h3>判定の色</h3>
+      <ul>
+        <li><span class="pill danger">エラー</span> 送信エラーになる可能性が高い項目です。直してから送ってください。</li>
+        <li><span class="pill neutral">検査できなかった部分</span> このツールが中身を読めなかった部分です。「問題なし」とは判定していません。</li>
+        <li><span class="pill warn">警告</span> エラーになるとは限りませんが、「文書確認」画面で表示を確かめてください。</li>
+      </ul>
+      <h3>ファイルの扱い</h3>
+      <p>ファイルは、このページの中（お使いのパソコンのブラウザの中）だけで読み、インターネットには送りません。
+        ページ自体が外部と通信できない設定（Content-Security-Policy）になっています。
+        インターネットにつながっていないパソコンでも、このページを保存して開けば使えます。</p>
+      <h3>判定の根拠</h3>
+      <p>日本郵便の作成規定・よくある質問と、架空の文書を実際に「文書確認」まで進めた検証結果にもとづいています。
+        検証できていない項目は「推定」として警告にとどめています。</p>
+      <p>文書の作り直しには、日本郵便の<a href="{{TEMPLATE_URL}}" target="_blank" rel="noopener noreferrer">雛形ファイル</a>が便利です。</p>
+      <h3>このブラウザ版でできないこと</h3>
+      <ul>
+        <li>自動で直したファイル（修正版）を作ることはできません。直し方を見ながら Word で直してください。</li>
+        <li>ページ数は、Word が最後に保存したときに記録した値です。</li>
+        <li>Chrome・Edge（2023 年以降の版）で動作を確かめています。</li>
+      </ul>
+      <p class="modal-note">判定はプログラムが決まった規則で行い、AI は使っていません。最終的な判定は e内容証明の「文書確認」画面で行ってください。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+{{APP_JS}}
+</script>
+</body>
+</html>

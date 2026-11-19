@@ -1,0 +1,359 @@
+/* 法律事務ツール 共通スタイル v2 — LegalLeaves のデザインから抽出した themeable ベース。
+   各ツールはこの1枚を読み込み、識別色 --accent だけを上書きすれば全体が再配色される:
+     このファイルを読み込んだあとに :root{ --accent:#2c7a5f } を書くだけ。
+
+   ★このファイルに HTML のタグ（特にスタイル指定の閉じタグ）を書いてはいけない。
+     office.css を HTML に直接埋め込むツールがあり、閉じタグの文字列があるとそこで
+     スタイル指定が終わったと判断され、以降が全部ただの文章として画面に出る。
+
+   雰囲気（淡い青灰の背景・角丸・アクセントの淡い面・橙=注意/赤=危険）は全ツール共通で保ち、
+   色だけツールごとに変える＝事務所ソフト群としての統一感を出す。参照実装: LegalLeaves（src/styles.css）。
+
+   動作要件: color-mix() を使うため Chrome / Edge 111 以降（2023年3月〜）が必要。
+   これより古い環境ではアクセント派生色（ホバー・枠線・文字）が効かない。 */
+
+:root {
+  /* ── ツールごとに変える唯一の変数（style-guide の色ファミリーから1色を選ぶ） ── */
+  --accent: #2E4D39;               /* 既定＝LegalLeaves の深緑。**シリーズの新ツールはここだけ上書きする** */
+  --brand-leaf: #4F8F3A;           /* ロゴ・装飾用のサブ色。面や小さな文字には使わない（白地で3.95:1＝大きな文字のみ可） */
+
+  /* ── アクセント派生（--accent から自動計算。ここは触らない＝1色変えれば全部そろう） ── */
+  --accent-strong: color-mix(in srgb, var(--accent) 84%, #fff);   /* ボタンのホバー。**濃くせず明るくする** */
+  /* ★ここだけ accent から派生させない（重要な設計判断）
+     淡い面はブランド色を薄めると彩度がほぼ無くなり、状態色（済み＝緑／注意＝橙）と
+     色相が重なって見分けがつかなくなる。実測: 緑ブランドでは accent 9% の淡色と
+     --ok-bg の色差がわずか5（どちらも緑系140°台）。
+     「選択中」はブランド表現ではなく“UIの状態”なので、中立の淡灰に固定して
+     色相（緑＝済み／橙＝注意／灰＝選択中）で見分けられるようにする。 */
+  --accent-soft:   #eff2f6;                                        /* ごく淡い面・フォーカス環・表頭 */
+  --accent-line:   color-mix(in srgb, var(--accent) 26%, #fff);    /* 淡い枠線（選択中など） */
+  --accent-fg:     color-mix(in srgb, var(--accent) 84%, #0a2236); /* アクセント文字（見出し・リンク） */
+
+  /* ── 中立色・意味色（全ツール共通で固定）── */
+  --bg:        #f4f6f9;  /* 画面背景（淡い青灰） */
+  --surface:   #ffffff;  /* カード・枠・入力の面 */
+  --line:      #e4e8ee;  /* 罫線・枠 */
+  --line-soft: #eef1f5;  /* 薄い罫線 */
+  --text:      #1b2433;  /* 本文 */
+  --muted:     #6a7585;  /* 補足・状態の薄い文字 */
+  --ok-bg:     #dcf0e4;  --ok-fg:     #1e6b4a;  /* 済み・成功（緑）。ブランドが緑のときは彩度を上げて状態として際立たせる */
+  /* 注意・要確認（橙）。文字色は淡橙地で5.02／白文字を載せた塗りで5.86。
+     旧 #dd5b1c は3.22／3.76で全用途4.5未満だった（色相20°は据え置き） */
+  --warn-bg:   #fdeadd;  --warn-fg:   #ad430d;
+  --danger-bg: #fbe7e3;  --danger-fg: #a2463f;  /* 危険・未確定（赤）。この赤は識別色や他用途に使わない */
+
+  /* 以下の3つは office.css 自身のルールでは使っていない。各ツール側で使うための語彙。
+     --brand-leaf=ロゴ、--font-doc=帳票の明朝、--font-brand=ブランド名の明朝。
+     （--line-soft は表の細い罫線などに使う想定。使わないツールがあってよい） */
+  --radius: 12px;        /* 角丸: 枠=12px / ボタン・入力=8〜10px */
+  --font:     'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
+  --font-doc: 'Yu Mincho', 'MS Mincho', serif;  /* 帳票・法律文書は明朝 */
+  --font-brand: 'Noto Serif JP', serif;         /* ロゴ・ブランド名は明朝（SemiBold 600）。必要な文字だけ同梱する */
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg); color: var(--text); line-height: 1.7;
+  max-width: 62em; margin: 0 auto; padding: 1.4em 1.25em 3em;
+  /* 62em は**文章を読むための幅**。原本と読取結果を見比べる画面には狭すぎるので、
+     そういう画面だけ body に wide を付けて広げる（下） */
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 見出し・ヘッダ: タイトルは左上・1行、下にアクセント色の下線 */
+h1 { font-size: 1.5em; font-weight: 700; letter-spacing: .02em; margin: 0 0 .6em;
+     padding-bottom: .3em; border-bottom: 2px solid var(--accent); }
+h2 { font-size: 1.15em; font-weight: 700; margin: 1.6em 0 .5em; color: var(--accent-fg); }
+a  { color: var(--accent-fg); }
+header.app { display: flex; align-items: baseline; gap: .6em; flex-wrap: wrap;
+  border-bottom: 2px solid var(--accent); padding-bottom: .4em; margin: 0 0 1.2em; }
+header.app .name { font-size: 1.5em; font-weight: 700; letter-spacing: .02em; }
+header.app .ver  { font-size: .8em; color: var(--muted); }
+/* ヘルプ等はヘッダの右端・製品名と同じ行に置く（LegalLeaves の topbar-actions と同じ位置） */
+header.app > .actions { margin-left: auto; }
+nav { display: flex; gap: .5em; flex-wrap: wrap; margin-bottom: 1.2em; }
+
+/* ボタン: 主＝アクセント塗り、副（sub）＝白＋枠、危険（danger）＝赤。文言は動詞で終える */
+.btn, button { display: inline-flex; align-items: center; justify-content: center;
+  min-height: 38px; padding: 0 1.1em; border: 0; border-radius: 10px;
+  background: var(--accent); color: #fff; font-weight: 600; font-size: 1em;
+  font-family: var(--font); text-decoration: none; cursor: pointer; margin: .15em 0;
+  transition: background .15s, filter .15s; }
+.btn:hover, button:hover { background: var(--accent-strong); }
+/* 副ボタン: 白のままだと背景に埋もれて押せると気づかれないため、識別色をごく薄く敷く
+   （実利用者の指摘）。文字は識別色の濃い側なので、淡い面の上でも十分読める */
+.btn.sub, button.sub { background: color-mix(in srgb, var(--accent) 8%, #fff);
+  color: var(--accent-fg); border: 1px solid var(--accent-line); font-weight: 600; }
+.btn.sub:hover, button.sub:hover { background: color-mix(in srgb, var(--accent) 15%, #fff); }
+.btn.danger, button.danger { background: var(--danger-fg); }
+.btn.danger:hover, button.danger:hover { filter: brightness(.92); }
+/* 取り消せるが、ためらってほしい操作（例: 一覧から除外する）。
+   赤い塗り（danger）ほど強くせず、**他のボタンと同じ色にはしない**。
+   置き場所も、ふだん押すボタンから離す。 */
+.btn.caution, button.caution { background: var(--surface); color: var(--danger-fg);
+  border: 1px solid color-mix(in srgb, var(--danger-fg) 35%, #fff); font-weight: 600; }
+.btn.caution:hover, button.caution:hover { background: var(--danger-bg); }
+:disabled { opacity: .55; cursor: not-allowed; }
+
+/* カード・枠・処理結果(pre) */
+.card, .box { background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 1em 1.1em; margin: .8em 0; }
+/* カードの見出し行: 左に題名、右に状態バッジや操作を寄せる */
+.card-head { display: flex; align-items: baseline; gap: .6em; flex-wrap: wrap;
+  justify-content: space-between; margin-bottom: .5em; }
+.card-head .title { font-weight: 700; font-size: 1.05em; }
+/* ボタンの横並び（狭い幅では折り返す） */
+.actions { display: flex; gap: .5em; flex-wrap: wrap; align-items: center; }
+/* ★表のセルに直接 .actions を付けると、display:flex になったセルが「表のセル」でなくなり
+   列幅が壊れる（実際に起きた）。付けても崩れないよう table-cell に戻し、
+   中身は間隔だけ空ける。**本来は td の中に <div class="actions"> を置くのが正しい。** */
+td.actions, th.actions { display: table-cell; white-space: nowrap; }
+td.actions > * + *, th.actions > * + * { margin-left: .5em; }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1em; white-space: pre-wrap; overflow-x: auto;
+  font-family: 'MS Gothic', ui-monospace, monospace; font-size: .92em; }
+
+/* 入力: フォーカスはアクセントの枠＋淡い環 */
+input[type=text], input[type=search], input[type=number], input[type=date],
+textarea, select {
+  padding: .5em .6em; border: 1px solid #c7cedb; border-radius: 8px;
+  background: var(--surface); color: var(--text); font-family: var(--font); font-size: 1em; }
+input[type=text], input[type=search] { width: 24em; max-width: 100%; }
+textarea { width: 100%; }
+input:focus, textarea:focus, select:focus {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* チェックボックス・ラジオも識別色にそろえる。既定のままだと OS の色（Windows の青）が出て、
+   ツールの色とちぐはぐになる */
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 1.05em; height: 1.05em; }
+/* 直す必要がある入力。**入力内容は消さずに**、どこを直すかだけを示す */
+input.is-error, textarea.is-error, select.is-error {
+  border-color: var(--danger-fg); background: var(--danger-bg); }
+::placeholder { color: #9aa4b2; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* テーブル: 罫線つき・見出しはアクセントの淡い面。状態は日本語ラベルで */
+table { border-collapse: collapse; width: 100%; margin: .8em 0; }
+th, td { border: 1px solid var(--line); padding: .45em .6em; text-align: left; font-size: .95em; }
+th { background: var(--accent-soft); color: var(--accent-fg); font-weight: 700; }
+
+/* 並び替えできる見出し。エクスプローラーと同じで、押すと並び替わり、もう一度押すと逆順。
+   いま何で並んでいるかは矢印で示す（▲＝小さい順・▼＝大きい順）。
+   使い方: 見出しのセルに sortable を付け、その中にリンクを置き、矢印は arrow で包む。
+   いま並んでいる列には aria-sort（ascending / descending）を付ける。
+   ※このファイルにタグの文字列を書かないこと（冒頭の注意を参照） */
+th.sortable { padding: 0; }
+th.sortable > a { display: flex; align-items: center; justify-content: space-between; gap: .4em;
+  padding: .45em .6em; color: var(--accent-fg); text-decoration: none; font-weight: 700; }
+th.sortable > a:hover { background: color-mix(in srgb, var(--accent) 14%, #fff); }
+th.sortable .arrow { font-size: .75em; color: transparent; }   /* 場所だけ空けておく（幅が動かない） */
+th.sortable > a:hover .arrow { color: var(--muted); }
+th[aria-sort] > a { color: var(--accent); }
+th[aria-sort] .arrow { color: var(--accent); }
+
+/* 選択中の行・カード。面は中立の灰、枠だけアクセントの淡色にする
+   （--accent-line を使う唯一の場所。色相で意味を分ける原則は style-guide 第5節） */
+.is-selected { background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 8px; }
+tr.is-selected > td { background: var(--accent-soft); }
+
+/* 手当てが要る行は、バッジだけでなく行ごと色を変える（1行だけ見落とされないように） */
+tr.is-warn > td   { background: var(--warn-bg); }
+tr.is-danger > td { background: var(--danger-bg); }
+
+/* チェックを入れた行は、行ごと色を変えて「選んだもの」を目で追えるようにする。
+   :has() を使うので Chrome / Edge 111 以降（本キットの動作要件と同じ）。 */
+tbody tr:has(input[type=checkbox]:checked) > td { background: var(--accent-soft); }
+/* 選ぶと何かが失われる表（一覧から外す等）は、選択を赤系にして意味を変える */
+table.is-removing tbody tr:has(input[type=checkbox]:checked) > td { background: var(--danger-bg); }
+
+/* いつもと違う操作をしている最中であることを、面の色で示す（例: 一覧から除外する画面）。
+   画面の背景（--bg）と紛れないよう識別色を 12% 敷き、左に太い帯を付ける。
+   6% では背景と見分けがつかなかった（実利用者の指摘） */
+.card.is-mode { background: color-mix(in srgb, var(--accent) 12%, #fff);
+  border-color: var(--accent-line); border-left: 4px solid var(--accent); }
+/* 色を敷いた面の上でも、表は白地のまま読ませる（セルの色が濁ると状態色が読めなくなる）。
+   行ごとの色（tr.is-warn 等）は td 側で指定しているので、こちらで潰さない */
+.card.is-mode table { background: var(--surface); }
+
+/* 状態バッジ（英語ステータスを出さず日本語ラベルで表示する） */
+.pill { display: inline-flex; align-items: center; gap: .3em; padding: .1em .7em;
+  border-radius: 999px; font-size: .8em; font-weight: 700; line-height: 1.7; }
+.pill.accent { background: var(--accent-soft); color: var(--accent-fg); }
+.pill.ok     { background: var(--ok-bg);     color: var(--ok-fg); }
+.pill.warn   { background: var(--warn-bg);   color: var(--warn-fg); }
+.pill.danger { background: var(--danger-bg); color: var(--danger-fg); }
+
+/* 補足・注意ヒント・警告文 */
+.note { color: var(--muted); font-size: .9em; }
+.hint { background: var(--warn-bg); color: var(--warn-fg); font-size: .85em;
+  padding: .5em .8em; border-radius: 8px; }
+.warn { color: var(--danger-fg); font-weight: 600; }
+
+/* 未確定・下書き・AI生成物は赤系で必ず区別する（承認ゲート／development-policy §3） */
+.draft-badge { display: inline-block; background: var(--danger-fg); color: #fff;
+  font-size: .75em; font-weight: 700; padding: .1em .6em; border-radius: 6px; }
+.watermark { background: repeating-linear-gradient(-45deg,
+  transparent 0 22px, color-mix(in srgb, var(--danger-fg) 8%, transparent) 22px 44px); }
+
+/* ヘルプなどの重ねて出す窓。LegalLeaves（src/styles.css）の使い方モーダルから抽出。
+   シリーズで同じ見た目にするため、各ツールはこのクラスを使う。
+   閉じているときは <div class="modal-overlay" hidden> にする（[hidden] は先頭で効かせてある） */
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 35, .45);
+  display: flex; align-items: center; justify-content: center; padding: 1.2em; z-index: 50; }
+.modal-box { background: var(--surface); border-radius: var(--radius); max-width: 40em;
+  width: 100%; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
+.modal-head { display: flex; align-items: center; justify-content: space-between;
+  padding: .9em 1.1em; border-bottom: 1px solid var(--line); }
+.modal-head h2 { margin: 0; font-size: 1.05em; color: var(--accent-fg); }
+.modal-close { border: 0; background: transparent; color: var(--muted); font-size: 1.3em;
+  min-height: 0; padding: .1em .3em; cursor: pointer; }
+.modal-close:hover { background: transparent; color: var(--text); }
+.modal-body { padding: 1em 1.1em 1.4em; overflow-y: auto; }
+.modal-body h3 { font-size: 1em; margin: 1.4em 0 .4em; color: var(--accent-fg); }
+.modal-body h3:first-child { margin-top: 0; }
+.modal-body ul { margin: .3em 0; padding-left: 1.3em; }
+.modal-body li { margin: .25em 0; }
+.modal-note { color: var(--muted); font-size: .85em; }
+
+/* 全ページ下部の「ローカルのみ」注記（外部送信ゼロを画面にも明記する） */
+.local-note { margin-top: 2em; padding-top: .8em; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: .82em; }
+
+/* 折り返してほしくない欄（日付・番号など）。表の中で日付が 2 行に割れると読みにくいため */
+.nowrap { white-space: nowrap; }
+
+/* 左に一覧・右に中身、の 2 段組み。狭い画面では縦に積む */
+.split { display: flex; gap: 12px; align-items: flex-start; }
+.split > .side { flex: 0 0 260px; }
+.split > .main { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 900px) { .split { flex-wrap: wrap; } .split > .side { flex: 1 1 100%; } }
+
+/* 一覧（左側）。選んでいる行は識別色の帯で示す */
+.flist { list-style: none; margin: 0; padding: 0; }
+.flist li { border-top: 1px solid var(--line-soft); }
+.flist li:first-child { border-top: 0; }
+.flist a { display: block; padding: .55em .6em; text-decoration: none; color: var(--text);
+  border-left: 4px solid transparent; }
+.flist a:hover { background: var(--accent-soft); }
+.flist a[aria-current="true"] { background: var(--accent-soft);
+  border-left-color: var(--accent); font-weight: 700; }
+.flist .fn { display: block; font-size: .82em; word-break: break-all;
+  font-family: Consolas, "Courier New", monospace; }
+.flist .st { font-size: .78em; color: var(--muted); }
+
+/* 画面の中に出す PDF。ブラウザに元から入っている表示機能を使う。
+   **高さは画面に合わせる**（固定にすると縦長のモニタで狭くなりすぎる）。
+   下端をつまんで縦に伸ばせるようにしてある（overflow を auto にしないと効かない）。 */
+.viewer { width: 100%; height: 74vh; min-height: 380px; border: 1px solid var(--line);
+  border-radius: 8px; background: #f0f2f6; resize: vertical; overflow: auto; }
+
+/* 順番のある作業。まだ押せない段は薄くする（順番を画面が示す） */
+.steps { counter-reset: s; }
+.step { border-top: 1px solid var(--line-soft); padding: .9em 0 .3em; }
+.step:first-child { border-top: 0; }
+.step h3 { margin: 0 0 .4em; font-size: 1em; }
+.step h3::before { counter-increment: s; content: counter(s) ". ";
+  color: var(--accent); font-weight: 800; }
+.step.is-off { color: var(--muted); }
+
+/* 横に並べる同じ重さのカード（狭ければ折り返す） */
+.split-even { display: flex; gap: 10px; flex-wrap: wrap; }
+.split-even > .card { flex: 1 1 300px; margin: 0 0 12px; }
+
+/* 残作業の一覧。件数・内容・行き先のボタンを 1 行に */
+.todo { list-style: none; padding: 0; margin: .2em 0 0; }
+.todo li { margin: .55em 0; display: flex; align-items: center; gap: .7em; flex-wrap: wrap; }
+.todo .what { flex: 1 1 auto; min-width: 15em; }
+.todo .done { color: var(--muted); }
+
+/* ファイル名は等幅で。見比べるとき桁がそろっていたほうが読みやすい */
+.fn { font-family: Consolas, "Courier New", monospace; font-size: .86em; }
+
+/* 見比べる画面は広く使う。文章の画面と同じ 62em にすると、
+   3 列に分けても 1 列が 300px ほどにしかならず、左右が大きく空く（実機で判明）。 */
+body.wide { max-width: 1800px; }
+
+/* 作業の面を横に並べる。**画面を縦長に割っても、見るものと確かめるものが
+   一度に入る**ようにしたい。狭ければ 1 列、広がるにつれ 2 列・3 列。 */
+.work { display: grid; gap: 12px; grid-template-columns: 1fr; }
+.work > .card { margin: 0; }
+@media (min-width: 1000px) {
+  .work { grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr); }
+}
+@media (min-width: 1560px) {
+  .work { grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr) minmax(280px, 1fr); }
+}
+
+/* 1 列のときは PDF を低くする（下の読取結果が画面に入るように） */
+.viewer { height: 46vh; }
+@media (min-width: 1000px) { .viewer { height: 72vh; } }
+
+/* 横に並べているときは、**PDF をいつも見える位置に置く**。右の読取結果や
+   「手で直す」の 3 人目・4 人目まで下げても、PDF と見比べ続けられるように。
+   縦に積む狭い画面ではしない（PDF が画面を占めて、下が見えなくなる）。 */
+@media (min-width: 1000px) {
+  .pdfcard { position: sticky; top: 12px; align-self: start; }
+  .pdfcard .viewer { height: calc(100vh - 7.5em); min-height: 380px; }
+}
+
+/* 横 1 本のファイルの選び口 */
+select.filepick { max-width: 32em; font-size: .9em; padding: .3em .4em;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+
+/* 横に広い画面では、選び口の代わりに**左に一覧を出す**（全部の状態が一目で分かる）。
+   狭い・縦長の画面では出さない。縦の一覧が PDF と読取結果を押し下げるため（実機の指摘）。 */
+.side-list { display: none; }
+@media (min-width: 1560px) {
+  .work.has-side { grid-template-columns: minmax(15em, .55fr) minmax(0, 1.6fr)
+                                          minmax(320px, 1fr); }
+  .work.has-side > .side-list { display: block; align-self: start;
+    max-height: 80vh; overflow-y: auto; padding: .4em; }
+  select.filepick.narrow-only { display: none; }
+}
+
+/* 読取結果のカードの中の「ファイル名を整える」。照合の下に区切って置く */
+.rename { margin-top: 1.2em; border-top: 1px solid var(--line); padding-top: .8em; }
+.rename h3 { margin: 0 0 .5em; font-size: 1em; }
+
+/* 開け閉めできる欄（details）。見出しだけ出して、押すと中身が開く */
+details.many { margin-top: 1em; border-top: 1px solid var(--line); padding-top: .8em; }
+details.many > summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+details.many > summary:hover { color: var(--accent-strong); }
+details.many[open] > summary { margin-bottom: .6em; }
+
+/* 照合の「載っている人」。人ごとに入った日・除かれた日を原本と見比べる */
+.people-h { margin: 1em 0 .2em; font-size: 1em; }
+table.people { font-size: .88em; }
+table.people td { vertical-align: top; }
+/* 原本に書かれていないので、プログラムが代わりに使う値。見落とさないよう色を変える */
+.assume { color: var(--warn-fg); font-size: .92em; }
+
+/* 数字の表示の切り替え（原本のまま／算用数字）。値は同じで、見せ方だけを変える */
+.v-orig { display: none; }
+body.num-orig .v-orig { display: inline; }
+body.num-orig .v-num { display: none; }
+.numtoggle { display: flex; align-items: center; gap: .4em; margin: 0 0 .6em; flex-wrap: wrap; }
+.numtoggle button { padding: .25em .7em; font-size: .85em; }
+.numtoggle button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* 読取結果を手で直すフォーム。照合のカードと同じ並びで、違うところだけ直す */
+.fixform input[type="text"] { width: 100%; box-sizing: border-box; padding: .3em .45em;
+  border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.fixform select { font: inherit; padding: .25em .4em; }
+.fixp { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 .6em; padding: .4em .7em .6em;
+  display: grid; gap: .35em .8em; grid-template-columns: 1fr 1fr; }
+/* 氏名｜続柄、父｜母、出生｜死亡、入った日｜理由、除かれた日｜理由 の組にする */
+.fixp legend { font-weight: 700; font-size: .9em; padding: 0 .3em; }
+.fixp label { display: flex; flex-direction: column; font-size: .85em; color: var(--muted); gap: .15em; }
+.fixp label input { color: var(--text); font-size: 1.05em; }
+
+/* 画面の中の説明書（手順を段で読む）。見出しと手順の間をあける */
+.guide h2 { margin: 0 0 .6em; font-size: 1.1em; }
+.guide h3 { margin: 1.2em 0 .4em; font-size: 1em; }
+.guide ol { padding-left: 1.4em; }
+.guide li { margin: .35em 0; line-height: 1.7; }
+.fixp label select { width: 100%; box-sizing: border-box; font-size: 1.05em; color: var(--text);
+  padding: .3em .4em; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.fixp label select + input { margin-top: .3em; }

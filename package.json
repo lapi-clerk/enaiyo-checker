@@ -1,0 +1,15 @@
+{
+  "name": "enaiyo-checker",
+  "private": true,
+  "type": "module",
+  "description": "e内容証明 送信エラーチェッカー（ブラウザ版・チェックのみ）",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

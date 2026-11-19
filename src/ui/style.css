@@ -1,0 +1,69 @@
+/* ブラウザ版の画面だけで使う指定。共通の見た目は office.css（LegalL/office-design）に任せる。
+   識別色は style-guide の枠 S1（濃青）。白文字 9.38:1、状態色（緑・橙・赤）と色相が 50° 以上離れている。
+   ★このファイルにも HTML のタグの文字列を書かない（HTML に埋め込むため） */
+:root { --accent: #294A5F; --brand-leaf: #4486B3; }
+
+.lead { margin: 0 0 1em; color: var(--muted); }
+
+/* ファイルを置く場所 */
+.drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2em;
+  min-height: 7.5em; padding: 1.2em; background: var(--surface); border: 2px dashed #c7cedb;
+  border-radius: var(--radius); cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+.drop:hover, .drop:focus-visible, .drop.is-over { border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, #fff); }
+.drop-title { font-weight: 700; font-size: 1.05em; word-break: break-all; }
+.drop-sub { color: var(--muted); font-size: .9em; }
+.drop.is-loaded { min-height: 0; padding: .7em 1em; }
+
+.check-list { margin: .2em 0 .2em; padding-left: 1.3em; color: var(--muted); }
+
+/* 判定の帯。色は状態色（赤＝エラー・灰＝検査できず・橙＝確認・緑＝問題なし） */
+.verdict { display: flex; align-items: center; gap: .9em; margin: 1em 0 .6em; padding: .9em 1.2em;
+  border-radius: var(--radius); }
+.verdict-icon { display: inline-flex; width: 1.9em; height: 1.9em; flex: none; }
+.verdict-icon svg { width: 100%; height: 100%; }
+.verdict-text { font-weight: 700; font-size: 1.12em; }
+.verdict-counts { font-size: .9em; }
+.verdict.ng { background: var(--danger-bg); color: var(--danger-fg); }
+.verdict.incomplete { background: #e9edf3; color: #3c4a5c; }
+.verdict.caution { background: var(--warn-bg); color: var(--warn-fg); }
+.verdict.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.result-actions { justify-content: flex-end; }
+
+/* 判定項目 */
+.group-head { margin: 1.4em 0 .4em; font-weight: 700; }
+.group-head.error { color: var(--danger-fg); }
+.group-head.incomplete { color: #3c4a5c; }
+.group-head.warning { color: var(--warn-fg); }
+.group-head.info { color: var(--muted); }
+details.finding { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  margin: .45em 0; }
+details.finding > summary { display: flex; align-items: baseline; gap: .55em; padding: .7em 1em;
+  cursor: pointer; list-style: none; font-weight: 700; }
+details.finding > summary::-webkit-details-marker { display: none; }
+details.finding > summary::before { content: "▸"; color: var(--muted); font-size: .85em; flex: none; }
+details.finding[open] > summary::before { content: "▾"; }
+details.finding > summary:hover { background: var(--accent-soft); border-radius: var(--radius); }
+.dot { flex: none; width: .65em; height: .65em; border-radius: 50%; align-self: center; }
+.dot.error { background: var(--danger-fg); }
+.dot.warning { background: var(--warn-fg); }
+.dot.incomplete { background: #3c4a5c; }
+.finding-title { flex: 1 1 auto; }
+.finding-body { padding: 0 1.2em 1em 2.6em; }
+.finding-body h4 { margin: .8em 0 .2em; font-size: .92em; }
+.finding-message { margin: 0; color: var(--muted); white-space: pre-wrap; font-size: .93em; }
+.finding-body ul, .finding-body ol { margin: .2em 0; padding-left: 1.4em; font-size: .92em; }
+.finding-body li { margin: .15em 0; word-break: break-all; }
+.more { color: var(--muted); font-size: .88em; }
+.infos { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: .6em 1em .6em 2.2em; margin: .4em 0; color: var(--muted); font-size: .92em; }
+
+.pill.neutral { background: #e9edf3; color: #3c4a5c; }
+.modal-body p { margin: .4em 0; }
+.modal-body ol { margin: .3em 0; padding-left: 1.4em; }
+
+/* 一時的な知らせ（コピーした・保存した） */
+.toast { position: fixed; left: 50%; bottom: 1.6em; transform: translateX(-50%); background: #2b3340; color: #fff;
+  padding: .55em 1.2em; border-radius: 8px; font-size: .92em; z-index: 60; }
+
+.busy { color: var(--muted); }
