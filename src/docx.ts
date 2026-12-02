@@ -146,6 +146,11 @@ export class DocxPackage {
     return this.raw.has(name);
   }
 
+  /** パーツの中身（バイト列）。なければ null */
+  data(name: string): Uint8Array | null {
+    return this.raw.get(name) ?? null;
+  }
+
   /** パーツを要素として返す（なければ null） */
   xml(name: string): Element | null {
     const hit = this.cache.get(name);

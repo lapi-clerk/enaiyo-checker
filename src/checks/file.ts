@@ -5,7 +5,35 @@ import { iterTag, NS, q, W_VAL } from "../docx.ts";
 import { Finding, Location, Report } from "../model.ts";
 import { chars, fmtFixed, fmtThousands, isDigitStr, isEawFWA, pyInt, sortedStr, strip } from "../py.ts";
 import { CheckContext } from "./context.ts";
-import { MAX_FILE_BYTES, MAX_FILE_NAME, NEAR_FILE_BYTES } from "./rules.ts";
+import { MAX_FILE_BYTES, MAX_FILE_NAME, NEAR_FILE_BYTES, TEMPLATE_URL } from "./rules.ts";
+
+// 公式雛形のリボン設定（customUI/customUI14.xml）に入っている記号。雛形から作った文書かどうかの目印
+const TEMPLATE_MARK = "NMLA";
+
+function includesAscii(data: Uint8Array, s: string): boolean {
+  outer: for (let i = 0; i + s.length <= data.length; i++) {
+    for (let j = 0; j < s.length; j++) if (data[i + j] !== s.charCodeAt(j)) continue outer;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 公式雛形から作った文書か（雛形の印があるか）。Python 版 check_template_mark と同じ。
+ * 公式雛形には中身が空のリボン設定 customUI/customUI14.xml があり、「NMLA4150525SVerA.0.1」という記号が入っている。
+ */
+export function check_template_mark(report: Report, ctx: CheckContext): void {
+  for (const name of ctx.pkg.names()) {
+    if (name.toLowerCase().startsWith("customui/") && includesAscii(ctx.pkg.data(name) ?? new Uint8Array(), TEMPLATE_MARK)) return;
+  }
+  const f = report.add(new Finding(
+    "TEMPLATE_MARK", "error", "公式の雛形から作った文書ではないようです",
+    '日本郵便の操作説明書には「規定の余白を設定済みの Microsoft Word 文書ファイル雛形を使用しないで作成された文書は差出しできません」とあります。公式の雛形には、雛形であることを示す印（リボンの設定 customUI と「NMLA4150525SVerA.0.1」という記号）が入っていますが、この文書には見つかりません。余白や文字の設定が雛形と同じでも、この印がないと文書確認で弾かれます（実際の差出しで、弾かれた文書にこの印だけを足したら通りました）。',
+    ["「修正版を作成」で雛形の印を足す（本文・書式は変えません）",
+      '公式の雛形を開き、本文を「テキストのみ保持」（Ctrl+Shift+V）で貼り付けて、体裁を整え直す', `雛形：${TEMPLATE_URL}`],
+  ));
+  f.auto_fixable = true;
+}
 
 function halfWidthLen(s: string): number {
   let n = 0;

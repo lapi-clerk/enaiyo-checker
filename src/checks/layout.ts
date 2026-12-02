@@ -34,9 +34,13 @@ export function check_pages(report: Report, ctx: CheckContext): void {
   }
   const n = pyInt(pages.text);
   if (n > MAX_PAGES) {
+    // 2026-11-28 の実例：7ページの文書は、アップロードは通ったが、次のイメージファイルの作成（プレビュー）で
+    // 「ページ数オーバーです。5ページまでで作成してください。」のエラーになった
     report.add(new Finding(
       "PAGE_COUNT", "error", `ページ数が ${MAX_PAGES} ページを超えています（${n} ページ）`,
-      "Wordで最後に保存したときのページ数です。",
+      `e内容証明で作れるのは ${MAX_PAGES} ページまでです。アップロードは通っても、次のイメージファイルの作成` +
+        `（プレビュー）で「ページ数オーバーです。${MAX_PAGES}ページまでで作成してください。」のエラーになります` +
+        "（実例）。ページ数は Word で最後に保存したときの記録です。",
       ["内容を減らすか、文書を分けて差し出す"],
     ));
   } else {

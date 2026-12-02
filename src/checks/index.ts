@@ -7,7 +7,7 @@ import { Finding, Report } from "../model.ts";
 import { CheckContext } from "./context.ts";
 import {
   check_alt_chunks, check_environment, check_file_basics, check_file_size, check_macros_and_links, check_protection,
-  check_strict, splitName,
+  check_strict, check_template_mark, splitName,
 } from "./file.ts";
 import {
   check_char_spacing, check_decorations, check_distribute, check_east_asian_layout, check_hidden_text,
@@ -28,6 +28,7 @@ type Check = (report: Report, ctx: CheckContext) => void;
 // 並び順は Python 版と同じ（結果の並び順が同じになる）
 export const ALL_CHECKS: [string, Check][] = [
   ["check_strict", check_strict], ["check_alt_chunks", check_alt_chunks], ["check_file_size", check_file_size],
+  ["check_template_mark", check_template_mark],
   ["check_pages", check_pages], ["check_layout", check_layout], ["check_blank_pages", check_blank_pages],
   ["check_hyperlinks", check_hyperlinks], ["check_distribute", check_distribute], ["check_revisions", check_revisions],
   ["check_comments", check_comments], ["check_hidden_text", check_hidden_text],
