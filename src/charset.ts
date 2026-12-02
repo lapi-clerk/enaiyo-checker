@@ -62,25 +62,18 @@ export const REPLACEMENTS = new Map<string, string>(CHARSET_DATA.replacements as
 export const VARIANT_HINTS = new Map<string, string>(CHARSET_DATA.variantHints as unknown as [string, string][]);
 
 export function canReplace(ch: string): boolean {
-  const cp = codePoint(ch);
-  return REPLACEMENTS.has(ch) || (0xff61 <= cp && cp <= 0xff9f);
+  return REPLACEMENTS.has(ch);
 }
-
-const HALFWIDTH_KANA = /[｡-ﾟ]+/g;
 
 /**
  * 置き換え可能な文字を置き換える（Python 版 replace_chars）。戻り値: [新しい文字列, {元の文字: 回数}]
- * 半角カナは続いた分をまとめて全角にする（濁点・半濁点を前の字と合わせるため）。
+ * 半角カナは置き換えない（そのままで文書確認を通るため。checks/text.ts の isHalfKana）。
  * includeSymbols=false のときは、JIS X 0213 の記号（①・㈱ など）は残す。
  */
 export function replaceChars(text: string, includeSymbols = true): [string, Map<string, number>] {
   const counts = new Map<string, number>();
-  const kana = text.replace(HALFWIDTH_KANA, (s) => {
-    counts.set(s, (counts.get(s) ?? 0) + 1);
-    return s.normalize("NFKC");
-  });
   let out = "";
-  for (const ch of kana) {
+  for (const ch of text) {
     const repl = REPLACEMENTS.get(ch);
     if (repl !== undefined && (includeSymbols || charClass(ch) !== CHAR_X0213_SYMBOL)) {
       counts.set(ch, (counts.get(ch) ?? 0) + 1);

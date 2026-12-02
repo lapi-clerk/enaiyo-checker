@@ -134,6 +134,10 @@ export function check_font_size(report: Report, ctx: CheckContext): void {
   }
 }
 
+/**
+ * 本文の半角カタカナは検査しない。操作説明書は「半角カナは入力不可」とするが、半角カナを含む文書が
+ * 文書確認を通り、そのまま差し出せた（2026-11-26 ほかの実際の差出し）。ファイル名の検査は別（file.ts）
+ */
 function isHalfKana(ch: string): boolean {
   const cp = codePoint(ch);
   return 0xff61 <= cp && cp <= 0xff9f;
@@ -142,26 +146,18 @@ function isHalfKana(ch: string): boolean {
 export function check_characters(report: Report, ctx: CheckContext): void {
   const found: Bucket = new Map(); // 使用できない文字
   const symbols: Bucket = new Map(); // JIS X 0213 の記号
-  const kana: [number, Location[]] = [0, []]; // 半角カナ。使用できない文字とは分けて警告にする
   for (const [part, p] of ctx.paragraphs()) {
     const text = chars(paragraphText(p));
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
       const kind = charClass(ch);
-      if (kind === CHAR_OK) continue;
-      let entry: [number, Location[]];
-      if (isHalfKana(ch)) {
-        if (i > 0 && isHalfKana(text[i - 1])) continue; // 連続する半角カナは1箇所として扱う
-        entry = kana;
-      } else {
-        entry = entryOf(kind === CHAR_X0213_SYMBOL ? symbols : found, ch);
-      }
+      if (kind === CHAR_OK || isHalfKana(ch)) continue;
+      const entry = entryOf(kind === CHAR_X0213_SYMBOL ? symbols : found, ch);
       entry[0] += 1;
       if (entry[1].length < 3) entry[1].push(new Location(areaOf(p, part.area), around(text, i)));
     }
   }
   reportX0213Symbols(report, symbols);
-  reportHalfKana(report, kana[0], kana[1]);
   if (!found.size) return;
 
   const fixable = (c: string) => canReplace(c);
@@ -205,26 +201,6 @@ export function check_characters(report: Report, ctx: CheckContext): void {
   f.count = bucketCount(found);
   f.auto_fixable = autoKinds.length > 0;
   f.partial_fix = autoKinds.length > 0 && manualKinds.length > 0;
-}
-
-/**
- * 半角カタカナ。操作説明書は「半角カナは入力不可」とするが、半角カナを含む文書が文書確認を通った実例がある
- * （2026-11-26 の実際の差出し）。そのためエラーではなく警告にし、全角への置き換えを勧める。
- */
-function reportHalfKana(report: Report, count: number, locs: Location[]): void {
-  if (!count) return;
-  for (const loc of locs) loc.detail = "半角カナ";
-  const f = report.add(new Finding(
-    "HALF_KANA", "warning", `半角カタカナがあります（${count}箇所）`,
-    "日本郵便の操作説明書には「半角カナは入力不可」とありますが、実際の差出しでは、半角カナを含む文書が" +
-      "文書確認を通りました（印刷結果は未確認）。全角カナに直しておくと安心です。",
-    ["「修正版を作成」で全角カナに置き換える",
-      "Word で直す場合は、該当の文字を選んで「ホーム」→「文字種の変換」→「全角」にする"],
-    { sensitive: true },
-  ));
-  f.locations = locs;
-  f.count = count;
-  f.auto_fixable = true;
 }
 
 /** JIS X 0213 には収録されているが JIS X 0208 にはない記号（①・㈱・㎡ など） */

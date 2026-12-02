@@ -44,7 +44,7 @@ export function documentText(pkg: DocxPackage, o: TextOptions = {}): string[] {
         }
         chunks.push(t.text ?? "");
       }
-      // 置き換えは段落単位で再現する（半角カナの濁点が別の run に分かれていても正しく合成されるように）
+      // 置き換えは段落単位で再現する
       const text = chunks.join("");
       paragraphs.push(o.transform ? o.transform(text) : text);
     }

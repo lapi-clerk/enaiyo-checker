@@ -39,11 +39,6 @@ function pyRepr(s: string): string {
   return out + quote;
 }
 
-function lastChar(s: string): string | undefined {
-  const a = Array.from(s);
-  return a[a.length - 1];
-}
-
 export type FitTextChange = [area: string, before: string, after: string];
 
 export class Fixer {
@@ -509,31 +504,9 @@ export class Fixer {
     this.log("特殊なハイフンを置き換え", n);
   }
 
-  /**
-   * 半角の濁点・半濁点（ﾞ ﾟ）が前の文字と別の run に分かれていたら、前の run に移す。
-   * 別々に全角へ変換すると「カ」＋結合用の濁点になり、使用できない文字が残ってしまうため
-   */
-  private joinSplitSoundMarks(root: Element): void {
-    for (const p of root.iter(q("w:p"))) {
-      const texts = Array.from(p.iter(W_T)).filter((t) => t.text);
-      for (let i = 0; i + 1 < texts.length; i++) {
-        const prev = texts[i];
-        const cur = texts[i + 1];
-        const curText = cur.text ?? "";
-        const marks = curText.length - curText.replace(/^[ﾞﾟ]+/, "").length;
-        const last = lastChar(prev.text ?? "");
-        if (marks && last !== undefined && "｡" <= last && last <= "ﾟ") {
-          prev.text = (prev.text ?? "") + curText.slice(0, marks);
-          cur.text = curText.slice(marks);
-        }
-      }
-    }
-  }
-
   fixChars(includeSymbols = false): void {
     const total = new Map<string, number>();
     for (const root of this.allRoots()) {
-      this.joinSplitSoundMarks(root);
       for (const t of root.iter(W_T)) {
         if (!t.text) continue;
         const [neu, counts] = replaceChars(t.text, includeSymbols);
@@ -547,7 +520,7 @@ export class Fixer {
     if (total.size) {
       const keys = Array.from(total.keys());
       const detail = keys.slice(0, 10)
-        .map((k) => `${strip(k) ? k : pyRepr(k)}→${REPLACEMENTS.get(k) ?? k.normalize("NFKC")}`)
+        .map((k) => `${strip(k) ? k : pyRepr(k)}→${REPLACEMENTS.get(k)}`)
         .join("、");
       let sum = 0;
       for (const v of total.values()) sum += v;
