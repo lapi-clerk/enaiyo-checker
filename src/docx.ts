@@ -1,8 +1,8 @@
 // docx（Office Open XML）パッケージの読み取りと共通ヘルパー（Python 版 docx_package.py と同じ）
 
 import { chars, pyFloat, PyValueError, splitWs, strip } from "./py.ts";
-import { decodeXml, Element, parseXml, qname } from "./xml.ts";
-import { BadZipFile, readZip } from "./zip.ts";
+import { decodeXml, Element, parseXml, qname, serializeXml } from "./xml.ts";
+import { BadZipFile, readZip, writeZip, type ZipEntry } from "./zip.ts";
 
 export const NS: Record<string, string> = {
   w: "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
@@ -107,9 +107,13 @@ function lstripSlash(s: string): string {
   return s.replace(/^\/+/, "");
 }
 
+// Word が書き出す XML 宣言と同じ形（二重引用符・CR+LF）。Python 版の WORD_XML_DECLARATION
+const WORD_XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n';
+
 export class DocxPackage {
   readonly size: number;
   private raw: Map<string, Uint8Array>;
+  private dates = new Map<string, [number, number]>();
   private cache = new Map<string, Element>();
   readonly isStrict: boolean;
   readonly mainName: string;
@@ -134,8 +138,62 @@ export class DocxPackage {
       throw e;
     }
     const raw = new Map<string, Uint8Array>();
-    for (const { name, data } of entries) raw.set(name, data);
-    return new DocxPackage(raw, bytes.length);
+    const dates = new Map<string, [number, number]>();
+    for (const { name, data, dosTime, dosDate } of entries) {
+      raw.set(name, data);
+      if (dosTime !== undefined && dosDate !== undefined) dates.set(name, [dosTime, dosDate]);
+    }
+    const pkg = new DocxPackage(raw, bytes.length);
+    pkg.dates = dates;
+    return pkg;
+  }
+
+  // ---- 書き込み（自動修正。Python 版 DocxPackage の add_part・remove_part・save） ----
+
+  /** 新しいパーツ（バイト列）を足す。既にあるときはエラー */
+  addPart(name: string, data: Uint8Array): void {
+    if (this.raw.has(name)) throw new Error(`${name} は既にあります`);
+    this.raw.set(name, data);
+  }
+
+  /** パーツとそのリレーションシップのパーツを取り除く */
+  removePart(name: string): void {
+    for (const n of [name, DocxPackage.relsName(name)]) {
+      this.raw.delete(n);
+      this.cache.delete(n);
+      this.dates.delete(n);
+    }
+  }
+
+  /**
+   * 読み込んだパーツを書き出す。内容が変わっていなければ元のバイト列をそのまま使い、
+   * 変わっていれば Word と同じ書き方（XML 宣言の二重引用符と CR+LF）で書き出す（Python 版の _serialize と同じ）。
+   */
+  private serialize(name: string): Uint8Array {
+    const root = this.cache.get(name)!;
+    const original = this.raw.get(name)!;
+    const now = serializeXml(root);
+    let unchanged = false;
+    try {
+      unchanged = now === serializeXml(parseXml(decodeXml(original)));
+    } catch {
+      unchanged = false;
+    }
+    if (unchanged) return original;
+    return new TextEncoder().encode(WORD_XML_DECLARATION + now);
+  }
+
+  /** docx（zip）のバイト列にする。[Content_Types].xml を先頭にする（Office の慣例） */
+  async save(): Promise<Uint8Array> {
+    if (this.isStrict) throw new Error("Strict Open XML 形式の文書は自動修正の対象外です");
+    const names = Array.from(this.raw.keys());
+    const order = [...names.filter((n) => n === "[Content_Types].xml"), ...names.filter((n) => n !== "[Content_Types].xml")];
+    const entries: ZipEntry[] = order.map((name) => {
+      const data = this.cache.has(name) ? this.serialize(name) : this.raw.get(name)!;
+      const d = this.dates.get(name);
+      return d ? { name, data, dosTime: d[0], dosDate: d[1] } : { name, data };
+    });
+    return writeZip(entries);
   }
 
   names(): string[] {
@@ -321,6 +379,7 @@ export class Field {
   instr: string;
   simple: Element | null;
   markers: Element[] = [];
+  code: Element[] = []; // フィールドコード部分の要素（自動修正で削除する）
   result: Element[] = [];
   state: "code" | "result" = "code";
 
@@ -362,6 +421,8 @@ export function collectFields(root: Element): Field[] {
     for (const child of el.children) {
       const tag = child.tag;
       if (tag === W_RPR) continue;
+      // コード部分にある要素は（入れ子のフィールドも含めて）すべて削除対象
+      for (const f of stack) if (f.state === "code") f.code.push(child);
       if (tag === W_FLDCHAR) {
         const kind = child.get(q("w:fldCharType"));
         if (kind === "begin") {

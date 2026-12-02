@@ -441,12 +441,34 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
 
 .busy { color: var(--muted); }
 
+/* 修正版を作成 */
+.result-actions .spacer { flex: 1 1 auto; }
+.result-actions #fix-open:disabled { opacity: .45; cursor: not-allowed; }
+.modal-foot { justify-content: flex-end; padding: .8em 1.1em 1.1em; border-top: 1px solid var(--line); }
+.fix-lead { margin: 0 0 .8em; color: var(--muted); font-size: .92em; }
+.fix-fit { background: var(--warn-bg); color: var(--warn-fg); border-radius: var(--radius); padding: .8em 1em; margin: 0 0 1em; }
+.fix-fit h3, .fix-fit p { color: var(--warn-fg); }
+.fix-fit p { font-size: .9em; }
+.fix-choice { display: flex; align-items: flex-start; gap: .5em; margin: .35em 0; cursor: pointer; }
+.fix-choice input { flex: none; margin-top: .3em; }
+.fix-choice-note { margin: 0 0 .3em 1.6em; color: var(--muted); font-size: .85em; }
+.fix-notes { margin: .8em 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .86em; }
+.fix-notes li { margin: .2em 0; }
+.fix-actions { margin: .3em 0; padding-left: 1.3em; font-size: .92em; }
+.fix-actions li { margin: .2em 0; word-break: break-all; }
+.fix-actions li.note { list-style: none; margin-left: -1.3em; color: var(--muted); }
+.fix-check { margin: .8em 0; padding: .6em .9em; border-radius: var(--radius); font-size: .92em; }
+.fix-check.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.fix-check.ng { background: var(--danger-bg); color: var(--danger-fg); font-weight: 700; }
+.fix-error { color: var(--danger-fg); }
+.finding .pill { flex: none; font-size: .8em; }
+
 </style>
 </head>
 <body>
 <header class="app">
   <span class="name">e内容証明 送信エラーチェッカー</span>
-  <span class="ver">ブラウザ版 1.1.1（判定は v3.7.0 と同じ）</span>
+  <span class="ver">ブラウザ版 1.2.0（判定は v3.7.0 と同じ）</span>
   <div class="actions"><button type="button" class="sub" id="help-open">使い方</button></div>
 </header>
 
@@ -477,6 +499,8 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
     </div>
   </div>
   <div class="actions result-actions">
+    <button type="button" id="fix-open">修正版を作成…</button>
+    <span class="spacer"></span>
     <button type="button" class="sub" id="copy">結果をコピーする</button>
     <button type="button" class="sub" id="save">結果を保存する</button>
   </div>
@@ -486,6 +510,17 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
 <p class="local-note">※ このツールは目安です。最終的な判定は e内容証明の「文書確認」画面で行ってください。</p>
 
 <div class="toast" id="toast" role="status" hidden></div>
+
+<div class="modal-overlay" id="fix" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="fix-title">
+    <div class="modal-head">
+      <h2 id="fix-title">修正版を作成</h2>
+      <button type="button" class="modal-close" id="fix-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body" id="fix-body"></div>
+    <div class="modal-foot actions" id="fix-foot"></div>
+  </div>
+</div>
 
 <div class="modal-overlay" id="help" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="help-title">
@@ -526,10 +561,18 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
       <p>日本郵便の作成規定・よくある質問と、架空の文書を実際に「文書確認」まで進めた検証結果にもとづいています。
         検証できていない項目は「推定」として警告にとどめています。</p>
       <p>文書の作り直しには、日本郵便の<a href="https://www.post.japanpost.jp/service/send/domestic/web/electronic-certified-mail/download.html" target="_blank" rel="noopener noreferrer">雛形ファイル</a>が便利です。</p>
-      <h3>このブラウザ版でできないこと</h3>
+      <h3>修正版を作成する</h3>
+      <p>「自動修正可」の札が付いた項目は、「修正版を作成…」で直したファイル（修正版）を作れます。
+        直す項目を選んで「作成する」を押すと、このページの中で直し、結果を表示します。
+        「修正版を保存する」を押すと、「元の名前_修正.docx」としてダウンロードします。元のファイルは変わりません。</p>
       <ul>
-        <li>自動で直したファイル（修正版）を作ることはできません。直し方を見ながら Word で直してください。</li>
-        <li>ページ数は、Word が最後に保存したときに記録した値です。</li>
+        <li>修正版を作ったら、本文の文字が意図せず減っていないかを自動で照らし合わせ、修正版をもう一度チェックします。</li>
+        <li>修正版は必ず Word で開いて、見た目（特に均等割り付けを直した箇所の配置）を確かめてください。</li>
+        <li>表・画像・テキストボックスや、髙・﨑などの異体字は自動では直せません。直し方を見ながら Word で直してください。</li>
+      </ul>
+      <h3>気をつけること</h3>
+      <ul>
+        <li>ページ数は、Word が最後に保存したときに記録した値です。修正版のページ数は、Word で開いて確かめてください。</li>
         <li>Chrome・Edge（2023 年以降の版）で動作を確かめています。</li>
       </ul>
       <p class="modal-note">判定はプログラムが決まった規則で行い、AI は使っていません。最終的な判定は e内容証明の「文書確認」画面で行ってください。</p>
@@ -686,6 +729,8 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
 
   // src/xml.ts
   var XML_NS = "http://www.w3.org/XML/1998/namespace";
+  var COMMENT = "#comment";
+  var PI = "#pi";
   var XmlError = class extends Error {
     constructor(message) {
       super(message);
@@ -701,10 +746,51 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
     children = [];
     parent = null;
     text = null;
+    /** 要素の後ろ（次の兄弟の前）にある文字。lxml と同じく要素と一緒に動く */
+    tail = null;
+    /** 読んだときの接頭辞（"" は既定の名前空間）。作った要素は null（書き出すときに決める） */
+    prefix = null;
+    /** この要素で宣言している名前空間 [接頭辞, URI]（元の並び） */
+    nsDecls = [];
+    /** 属性ごとの読んだときの接頭辞 */
+    attrPrefix = /* @__PURE__ */ new Map();
+    /** コメント・処理命令の中身（元のまま） */
+    raw = "";
     constructor(ns, localName) {
       this.ns = ns;
       this.localName = localName;
       this.tag = ns ? `{${ns}}${localName}` : localName;
+    }
+    /** lxml の el.set(name, value)（ある属性は位置を変えずに値だけ変える） */
+    set(name, value) {
+      this.attrib.set(name, value);
+    }
+    /** 子の位置（lxml の parent.index(child)） */
+    index(child) {
+      const i = this.children.indexOf(child);
+      if (i < 0) throw new Error("子要素ではありません");
+      return i;
+    }
+    /** lxml の parent.remove(child)：後ろの文字（tail）ごと取り除く */
+    remove(child) {
+      this.children.splice(this.index(child), 1);
+      child.parent = null;
+    }
+    /** lxml の parent.insert(i, child)：元の親からは外して入れる */
+    insert(i, child) {
+      adoptNamespaces(child, this);
+      if (child.parent) child.parent.remove(child);
+      this.children.splice(i, 0, child);
+      child.parent = this;
+    }
+    append(child) {
+      this.insert(this.children.length, child);
+    }
+    /** lxml の parent.replace(old, new) */
+    replace(old, el2) {
+      const i = this.index(old);
+      this.remove(old);
+      this.insert(i, el2);
     }
     get(name, fallback) {
       const v = this.attrib.get(name);
@@ -762,7 +848,7 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
         for (const base of current2) {
           const candidates = descendant ? Array.from(base.iter()).slice(1) : base.children;
           for (const el2 of candidates) {
-            if (el2.tag !== tag && tag !== "*") continue;
+            if (el2.tag !== tag && (tag !== "*" || isMisc(el2))) continue;
             if (attrName !== null && el2.attrib.get(attrName) !== attrValue) continue;
             if (!seen.has(el2)) {
               seen.add(el2);
@@ -776,6 +862,46 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
       return current2;
     }
   };
+  function lookupPrefix(el2, uri, attr) {
+    for (let e = el2; e; e = e.parent) {
+      for (const [p, u] of e.nsDecls) if (u === uri && !(attr && p === "")) return p;
+    }
+    return null;
+  }
+  function lookupUri(el2, prefix) {
+    for (let e = el2; e; e = e.parent) {
+      for (const [p, u] of e.nsDecls) if (p === prefix) return u;
+    }
+    return prefix === "" ? "" : null;
+  }
+  function adoptNamespaces(el2, dest) {
+    if (!el2.parent) return;
+    for (const e of el2.iter()) {
+      const uses = [];
+      if (e.prefix !== null && !isMisc(e)) uses.push([e.prefix, e.ns]);
+      for (const [key, p] of e.attrPrefix) {
+        const m = /^\{([^}]*)\}/.exec(key);
+        if (m && p !== "xml") uses.push([p, m[1]]);
+      }
+      for (const [p, uri] of uses) {
+        let inside = false;
+        for (let a = e; a && !inside; a = a === el2 ? null : a.parent) {
+          if (a.nsDecls.some(([dp]) => dp === p)) inside = true;
+        }
+        if (inside || lookupUri(dest, p) === uri) continue;
+        if (!el2.nsDecls.some(([dp]) => dp === p)) el2.nsDecls.push([p, uri]);
+      }
+    }
+  }
+  function makeElement(tag, parent = null) {
+    const m = /^\{([^}]*)\}(.*)$/.exec(tag);
+    const el2 = m ? new Element(m[1], m[2]) : new Element("", tag);
+    if (parent) parent.append(el2);
+    return el2;
+  }
+  function isMisc(el2) {
+    return el2.tag === COMMENT || el2.tag === PI;
+  }
   function qname(name, ns, isAttr = false) {
     if (name === "*") return name;
     const i = name.indexOf(":");
@@ -813,13 +939,26 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
     const stack = [];
     let root = null;
     const baseScope = /* @__PURE__ */ new Map([["xml", XML_NS]]);
+    const appendMisc = (tag, raw) => {
+      const top = stack[stack.length - 1];
+      if (!top) return;
+      const el2 = new Element("", tag);
+      el2.raw = raw;
+      el2.parent = top.el;
+      top.el.children.push(el2);
+      top.textClosed = true;
+    };
     const appendText = (text) => {
       const top = stack[stack.length - 1];
       if (!top) {
         if (text.trim()) throw new XmlError("ルート要素の外に文字があります");
         return;
       }
-      if (top.textClosed) return;
+      if (top.textClosed) {
+        const last = top.el.children[top.el.children.length - 1];
+        last.tail = (last.tail ?? "") + text;
+        return;
+      }
       top.el.text = (top.el.text ?? "") + text;
     };
     while (i < n) {
@@ -833,7 +972,7 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
       if (s.startsWith("<!--", i)) {
         const end = s.indexOf("-->", i + 4);
         if (end < 0) throw new XmlError("コメントが閉じていません");
-        if (stack.length) stack[stack.length - 1].textClosed = true;
+        appendMisc(COMMENT, s.slice(i, end + 3));
         i = end + 3;
       } else if (s.startsWith("<![CDATA[", i)) {
         const end = s.indexOf("]]>", i + 9);
@@ -843,7 +982,7 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
       } else if (s.startsWith("<?", i)) {
         const end = s.indexOf("?>", i + 2);
         if (end < 0) throw new XmlError("処理命令が閉じていません");
-        if (stack.length) stack[stack.length - 1].textClosed = true;
+        appendMisc(PI, s.slice(i, end + 2));
         i = end + 2;
       } else if (s.startsWith("<!DOCTYPE", i)) {
         let j = i + 9;
@@ -907,8 +1046,12 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
         const uri = scope.get(prefix);
         if (prefix && uri === void 0) throw new XmlError(`名前空間の接頭辞 ${prefix} が宣言されていません`);
         const el2 = new Element(uri ?? "", local);
+        el2.prefix = prefix;
         for (const [name, value] of rawAttrs) {
-          if (name === "xmlns" || name.startsWith("xmlns:")) continue;
+          if (name === "xmlns" || name.startsWith("xmlns:")) {
+            el2.nsDecls.push([name === "xmlns" ? "" : name.slice(6), value]);
+            continue;
+          }
           const ai = name.indexOf(":");
           if (ai < 0) {
             el2.attrib.set(name, value);
@@ -916,7 +1059,9 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
             const ap = name.slice(0, ai);
             const auri = scope.get(ap);
             if (auri === void 0) throw new XmlError(`名前空間の接頭辞 ${ap} が宣言されていません`);
-            el2.attrib.set(`{${auri}}${name.slice(ai + 1)}`, value);
+            const key = `{${auri}}${name.slice(ai + 1)}`;
+            el2.attrib.set(key, value);
+            el2.attrPrefix.set(key, ap);
           }
         }
         const parent = stack[stack.length - 1];
@@ -955,6 +1100,75 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
     } catch (e) {
       throw new XmlError(`文字コード ${label} として読めません`);
     }
+  }
+  function escapeText(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r/g, "&#13;");
+  }
+  function escapeAttr(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\n/g, "&#10;").replace(/\r/g, "&#13;").replace(/\t/g, "&#9;");
+  }
+  function serializeXml(root) {
+    const out = [];
+    let generated = 0;
+    const write = (el2, isRoot) => {
+      if (el2.tag === COMMENT || el2.tag === PI) {
+        out.push(el2.raw);
+      } else {
+        const decls = el2.nsDecls.slice();
+        const declared = (p) => decls.some(([dp]) => dp === p);
+        let prefix = null;
+        if (el2.prefix !== null && (declared(el2.prefix) ? decls.find(([dp]) => dp === el2.prefix)[1] : lookupUri(el2.parent, el2.prefix)) === el2.ns) {
+          prefix = el2.prefix;
+        } else {
+          const found = decls.find(([, u]) => u === el2.ns)?.[0] ?? lookupPrefix(el2.parent, el2.ns, false);
+          if (found !== null && found !== void 0) prefix = found;
+          else if (!el2.ns) prefix = "";
+          else {
+            prefix = `ns${generated++}`;
+            decls.push([prefix, el2.ns]);
+          }
+        }
+        const attrs = [];
+        for (const [key, value] of el2.attrib) {
+          const m = /^\{([^}]*)\}(.*)$/.exec(key);
+          if (!m) {
+            attrs.push(`${key}="${escapeAttr(value)}"`);
+            continue;
+          }
+          const [, uri, local] = m;
+          let ap = null;
+          if (uri === XML_NS) ap = "xml";
+          else {
+            const orig = el2.attrPrefix.get(key);
+            const resolve = (p) => declared(p) ? decls.find(([dp]) => dp === p)[1] : lookupUri(el2.parent, p);
+            if (orig !== void 0 && resolve(orig) === uri) ap = orig;
+            else {
+              ap = decls.find(([p, u]) => u === uri && p !== "")?.[0] ?? lookupPrefix(el2.parent, uri, true);
+              if (ap === null || ap === void 0) {
+                ap = `ns${generated++}`;
+                decls.push([ap, uri]);
+              }
+            }
+          }
+          attrs.push(`${ap}:${local}="${escapeAttr(value)}"`);
+        }
+        const name = prefix ? `${prefix}:${el2.localName}` : el2.localName;
+        let head = `<${name}`;
+        for (const [p, u] of decls) head += ` ${p ? `xmlns:${p}` : "xmlns"}="${escapeAttr(u)}"`;
+        for (const a of attrs) head += ` ${a}`;
+        if (!el2.children.length && el2.text === null) {
+          out.push(head + "/>");
+        } else {
+          out.push(head + ">");
+          if (el2.text !== null) out.push(escapeText(el2.text));
+          for (const c of el2.children) write(c, false);
+          out.push(`</${name}>`);
+        }
+      }
+      if (!isRoot && el2.tail !== null) out.push(escapeText(el2.tail));
+    };
+    write(root, true);
+    return out.join("");
   }
 
   // src/zip.ts
@@ -1002,6 +1216,8 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
       if (u32(buf, p) !== 33639248) throw new BadZipFile("Bad magic number for central directory");
       const flags = u16(buf, p + 8);
       const method = u16(buf, p + 10);
+      const dosTime = u16(buf, p + 12);
+      const dosDate = u16(buf, p + 14);
       const compSize = u32(buf, p + 20);
       const nameLen = u16(buf, p + 28);
       const extraLen = u16(buf, p + 30);
@@ -1024,7 +1240,83 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
           throw new Error(`Error -3 while decompressing data (${name})`);
         }
       } else throw new Error(`That compression method is not supported (${method})`);
-      out.push({ name, data });
+      out.push({ name, data, dosTime, dosDate });
+    }
+    return out;
+  }
+  var CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(data) {
+    let c = 4294967295;
+    for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 255] ^ c >>> 8;
+    return (c ^ 4294967295) >>> 0;
+  }
+  async function deflateRaw(data) {
+    const stream = new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function writeZip(entries) {
+    const enc = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+    for (const e of entries) {
+      const name = enc.encode(e.name);
+      const utf8 = /[^\x00-\x7f]/.test(e.name);
+      const comp = await deflateRaw(e.data);
+      const crc = crc32(e.data);
+      const time = e.dosTime ?? 0;
+      const date = e.dosDate ?? 0 << 9 | 1 << 5 | 1;
+      const flags = utf8 ? 2048 : 0;
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 67324752, true);
+      local.setUint16(4, 20, true);
+      local.setUint16(6, flags, true);
+      local.setUint16(8, 8, true);
+      local.setUint16(10, time, true);
+      local.setUint16(12, date, true);
+      local.setUint32(14, crc, true);
+      local.setUint32(18, comp.length, true);
+      local.setUint32(22, e.data.length, true);
+      local.setUint16(26, name.length, true);
+      local.setUint16(28, 0, true);
+      chunks.push(new Uint8Array(local.buffer), name, comp);
+      const cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 33639248, true);
+      cd.setUint16(4, 20, true);
+      cd.setUint16(6, 20, true);
+      cd.setUint16(8, flags, true);
+      cd.setUint16(10, 8, true);
+      cd.setUint16(12, time, true);
+      cd.setUint16(14, date, true);
+      cd.setUint32(16, crc, true);
+      cd.setUint32(20, comp.length, true);
+      cd.setUint32(24, e.data.length, true);
+      cd.setUint16(28, name.length, true);
+      cd.setUint32(42, offset, true);
+      central.push(new Uint8Array(cd.buffer), name);
+      offset += 30 + name.length + comp.length;
+    }
+    const cdSize = central.reduce((n, c) => n + c.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 101010256, true);
+    end.setUint16(8, entries.length, true);
+    end.setUint16(10, entries.length, true);
+    end.setUint32(12, cdSize, true);
+    end.setUint32(16, offset, true);
+    const all = [...chunks, ...central, new Uint8Array(end.buffer)];
+    const out = new Uint8Array(all.reduce((n, c) => n + c.length, 0));
+    let p = 0;
+    for (const c of all) {
+      out.set(c, p);
+      p += c.length;
     }
     return out;
   }
@@ -1109,9 +1401,11 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
   function lstripSlash(s) {
     return s.replace(/^\/+/, "");
   }
+  var WORD_XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n';
   var DocxPackage = class _DocxPackage {
     size;
     raw;
+    dates = /* @__PURE__ */ new Map();
     cache = /* @__PURE__ */ new Map();
     isStrict;
     mainName;
@@ -1134,8 +1428,57 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
         throw e;
       }
       const raw = /* @__PURE__ */ new Map();
-      for (const { name, data } of entries) raw.set(name, data);
-      return new _DocxPackage(raw, bytes.length);
+      const dates = /* @__PURE__ */ new Map();
+      for (const { name, data, dosTime, dosDate } of entries) {
+        raw.set(name, data);
+        if (dosTime !== void 0 && dosDate !== void 0) dates.set(name, [dosTime, dosDate]);
+      }
+      const pkg = new _DocxPackage(raw, bytes.length);
+      pkg.dates = dates;
+      return pkg;
+    }
+    // ---- 書き込み（自動修正。Python 版 DocxPackage の add_part・remove_part・save） ----
+    /** 新しいパーツ（バイト列）を足す。既にあるときはエラー */
+    addPart(name, data) {
+      if (this.raw.has(name)) throw new Error(`${name} は既にあります`);
+      this.raw.set(name, data);
+    }
+    /** パーツとそのリレーションシップのパーツを取り除く */
+    removePart(name) {
+      for (const n of [name, _DocxPackage.relsName(name)]) {
+        this.raw.delete(n);
+        this.cache.delete(n);
+        this.dates.delete(n);
+      }
+    }
+    /**
+     * 読み込んだパーツを書き出す。内容が変わっていなければ元のバイト列をそのまま使い、
+     * 変わっていれば Word と同じ書き方（XML 宣言の二重引用符と CR+LF）で書き出す（Python 版の _serialize と同じ）。
+     */
+    serialize(name) {
+      const root = this.cache.get(name);
+      const original = this.raw.get(name);
+      const now = serializeXml(root);
+      let unchanged = false;
+      try {
+        unchanged = now === serializeXml(parseXml(decodeXml(original)));
+      } catch {
+        unchanged = false;
+      }
+      if (unchanged) return original;
+      return new TextEncoder().encode(WORD_XML_DECLARATION + now);
+    }
+    /** docx（zip）のバイト列にする。[Content_Types].xml を先頭にする（Office の慣例） */
+    async save() {
+      if (this.isStrict) throw new Error("Strict Open XML 形式の文書は自動修正の対象外です");
+      const names = Array.from(this.raw.keys());
+      const order = [...names.filter((n) => n === "[Content_Types].xml"), ...names.filter((n) => n !== "[Content_Types].xml")];
+      const entries = order.map((name) => {
+        const data = this.cache.has(name) ? this.serialize(name) : this.raw.get(name);
+        const d = this.dates.get(name);
+        return d ? { name, data, dosTime: d[0], dosDate: d[1] } : { name, data };
+      });
+      return writeZip(entries);
     }
     names() {
       return Array.from(this.raw.keys());
@@ -1283,6 +1626,8 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
     instr;
     simple;
     markers = [];
+    code = [];
+    // フィールドコード部分の要素（自動修正で削除する）
     result = [];
     state = "code";
     constructor(instr = "", simple = null) {
@@ -1317,6 +1662,7 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
       for (const child of el2.children) {
         const tag = child.tag;
         if (tag === W_RPR) continue;
+        for (const f of stack) if (f.state === "code") f.code.push(child);
         if (tag === W_FLDCHAR) {
           const kind = child.get(q("w:fldCharType"));
           if (kind === "begin") {
@@ -1774,10 +2120,32 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
     const cp = codePoint(ch);
     return REPLACEMENTS.has(ch) || 65377 <= cp && cp <= 65439;
   }
+  var HALFWIDTH_KANA = /[｡-ﾟ]+/g;
+  function replaceChars(text, includeSymbols = true) {
+    const counts = /* @__PURE__ */ new Map();
+    const kana = text.replace(HALFWIDTH_KANA, (s) => {
+      counts.set(s, (counts.get(s) ?? 0) + 1);
+      return s.normalize("NFKC");
+    });
+    let out = "";
+    for (const ch of kana) {
+      const repl = REPLACEMENTS.get(ch);
+      if (repl !== void 0 && (includeSymbols || charClass(ch) !== CHAR_X0213_SYMBOL)) {
+        counts.set(ch, (counts.get(ch) ?? 0) + 1);
+        out += repl;
+      } else {
+        out += ch;
+      }
+    }
+    return [out, counts];
+  }
 
   // src/checks/rules.ts
   var TEMPLATE_URL = "https://www.post.japanpost.jp/service/send/domestic/web/electronic-certified-mail/download.html";
   var MAX_PAGES = 5;
+  var TEMPLATE_UI_PART = "customUI/customUI14.xml";
+  var TEMPLATE_UI_REL_TYPE = "http://schemas.microsoft.com/office/2007/relationships/ui/extensibility";
+  var TEMPLATE_UI_XML = '<?xml version="1.0" encoding="utf-8" ?>\r\n<!-- NMLA4150525SVerA.0.1 -->\r\n<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui">\r\n</customUI>';
   var MIN_FONT_PT = 10.5;
   var MAX_FONT_PT = 145;
   var MAX_FILE_BYTES = 3 * 1024 * 1024;
@@ -1809,10 +2177,13 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
     }
     return false;
   }
+  function hasTemplateMark(pkg) {
+    return pkg.names().some(
+      (name) => name.toLowerCase().startsWith("customui/") && includesAscii(pkg.data(name) ?? new Uint8Array(), TEMPLATE_MARK)
+    );
+  }
   function check_template_mark(report, ctx) {
-    for (const name of ctx.pkg.names()) {
-      if (name.toLowerCase().startsWith("customui/") && includesAscii(ctx.pkg.data(name) ?? new Uint8Array(), TEMPLATE_MARK)) return;
-    }
+    if (hasTemplateMark(ctx.pkg)) return;
     const f = report.add(new Finding(
       "TEMPLATE_MARK",
       "error",
@@ -2809,12 +3180,12 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
     }
     const settings = ctx.pkg.settings();
     const tracking = settings !== null && onOff(settings.find("w:trackRevisions", NS));
-    const total = Array.from(counts.values()).reduce((a, b) => a + b, 0);
+    const total2 = Array.from(counts.values()).reduce((a, b) => a + b, 0);
     if (counts.size) {
       const f = report.add(new Finding(
         "REVISIONS",
         "error",
-        `未反映の変更履歴が ${total} 件あります`,
+        `未反映の変更履歴が ${total2} 件あります`,
         "内訳：" + Array.from(counts, ([k, v]) => `${k} ${v}件`).join("、"),
         [
           "「校閲」→「承諾」→「すべての変更を反映」",
@@ -2822,7 +3193,7 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
         ]
       ));
       f.locations = locs;
-      f.count = total;
+      f.count = total2;
       f.auto_fixable = true;
     }
     if (tracking) {
@@ -3433,34 +3804,883 @@ ${errorText(e)}`,
     return report;
   }
 
-  // src/version.ts
-  var ENGINE_VERSION = "3.7.0";
-  var WEB_VERSION = "1.1.1";
-  var APP_TITLE = "e内容証明 送信エラーチェッカー";
-
-  // src/ui/wording.ts
-  var STEP_REPLACE = [
-    // 均等割り付け：「どの方法でも」は修正版の直し方（3通り）を受けた言い方
-    ["どの方法でも、直した後に", "直した後に"],
-    ["心配な場合は「修正版を作成」で", "心配な場合は Word の「置換」（Ctrl+H）で"],
-    [
-      "［自動］の文字は「修正版を作成」で置き換えられる（例：㎥ → 立方メートル）",
-      "［置き換え］の文字は、Word の「置換」（Ctrl+H）で示した文字に置き換える（例：㎥ → 立方メートル）"
-    ]
+  // src/fix/options.ts
+  var FIX_DEFAULTS = {
+    revisions: true,
+    // 変更履歴をすべて反映し、記録をオフ
+    comments: true,
+    // コメントを削除
+    hyperlinks: true,
+    // ハイパーリンクを解除（文字は残す）
+    fields: true,
+    // フィールドを通常の文字に変換
+    content_controls: true,
+    // コンテンツコントロールの枠を外す
+    hidden_text: true,
+    // 隠し文字を削除
+    distribute: true,
+    // 均等割り付けを解除
+    char_spacing: true,
+    // 文字幅・文字間隔を標準に
+    east_asian_layout: true,
+    // ルビ・縦中横・組み文字を解除
+    special_hyphens: true,
+    // 特殊なハイフンを通常の文字に
+    chars: true,
+    // 環境依存文字を置き換え
+    decorations: true,
+    // 下線・取り消し線などの装飾を解除（太字・斜体は残す）
+    colors: true,
+    // 文字の色・蛍光ペンを解除
+    fonts: false,
+    // 日本語のフォントを MS明朝/MSゴシック に変更（見た目が変わるので初期状態オフ）
+    merge_fields: false,
+    // 差込フィールドを文字に変換（表示中の値が正しいとは限らないので初期状態オフ）
+    margins: true,
+    // 余白を規定の最小値まで広げる（足りない分だけ）
+    symbols: false,
+    // JIS X 0213 の記号（①・㈱ など）も置き換える（文書確認を通った実例があるので初期状態オフ）
+    template_mark: true
+    // 公式雛形の印（識別データ）を足す
+  };
+  var FIX_KEYS = Object.keys(FIX_DEFAULTS);
+  function fixOptions(init = {}) {
+    return { ...FIX_DEFAULTS, ...init };
+  }
+  var FIX_LABELS = {
+    revisions: "変更履歴をすべて反映",
+    comments: "コメントを削除",
+    hyperlinks: "ハイパーリンクを解除（文字は残す）",
+    fields: "フィールドを通常の文字に変換",
+    content_controls: "入力枠（コンテンツコントロール）を外す",
+    hidden_text: "隠し文字を削除",
+    distribute: "段落の均等割り付けを「両端揃え」に変更",
+    char_spacing: "文字幅・文字間隔を標準に戻す",
+    east_asian_layout: "ルビ・縦中横・組み文字を解除",
+    special_hyphens: "特殊なハイフンを通常の「-」に",
+    chars: "使用できない文字を置き換え（半角カナ → 全角カナなど）",
+    decorations: "文字の装飾を解除（下線・取り消し線・蛍光ペン・網かけなど。太字・斜体は残す）",
+    colors: "文字の色・上付き/下付きを解除",
+    fonts: "日本語のフォントを「ＭＳ 明朝」「ＭＳ ゴシック」に変更（見た目が変わります）",
+    merge_fields: "差込フィールドを、いま表示されている文字に変換",
+    margins: "余白を規定の最小値まで広げる（足りない分だけ）",
+    symbols: "記号を一般的な表記に置き換え（① →（１）、㈱ →（株）など）",
+    template_mark: "公式雛形の印（識別データ）を足す（本文・書式は変えません）"
+  };
+  var FIX_NOTES = {
+    fonts: "文字の幅や行の折り返しが変わり、ページ数が増えることがあります。",
+    merge_fields: "表示されている文字が正しい差込データとは限りません。変換後の内容を必ず確認してください。",
+    symbols: "「①」は実アップロード検証で文書確認を通りました。表示に問題がなければ置き換えは不要です。"
+  };
+  var FINDING_TO_OPTION = {
+    REVISIONS: "revisions",
+    TRACK_CHANGES_ON: "revisions",
+    COMMENTS: "comments",
+    HYPERLINK: "hyperlinks",
+    FIELD: "fields",
+    CONTENT_CONTROL: "content_controls",
+    HIDDEN_TEXT: "hidden_text",
+    CHAR_SPACING: "char_spacing",
+    EAST_ASIAN_LAYOUT: "east_asian_layout",
+    SPECIAL_HYPHEN: "special_hyphens",
+    CHARS_NOT_JIS: "chars",
+    HALF_KANA: "chars",
+    TEMPLATE_MARK: "template_mark",
+    DECORATION: "decorations",
+    DECORATION_SOFT: "colors",
+    FONT_EASTASIA: "fonts",
+    MERGE_FIELD: "merge_fields",
+    MARGIN_MIN: "margins",
+    CHARS_X0213: "symbols",
+    DISTRIBUTE_PARAGRAPH: "distribute",
+    CHAR_SCALE: "char_spacing"
+  };
+  function optionsFor(report) {
+    const found = /* @__PURE__ */ new Set();
+    for (const f of report.findings) {
+      if (f.auto_fixable && f.id in FINDING_TO_OPTION) found.add(FINDING_TO_OPTION[f.id]);
+    }
+    return FIX_KEYS.filter((k) => found.has(k));
+  }
+  var FIT_TEXT_SPACES = "spaces";
+  var FIT_TEXT_REMOVE = "remove";
+  var FIT_TEXT_MANUAL = "manual";
+  var FIT_TEXT_MODES = [
+    [FIT_TEXT_SPACES, "全角スペースで幅をそろえて置き換える（配置をできるだけ保つ）"],
+    [FIT_TEXT_REMOVE, "均等割り付けを外すだけ（文字が詰まり、配置が変わります）"],
+    [FIT_TEXT_MANUAL, "自動では直さない（Word で手作業で直す）"]
   ];
-  function stepsFor(f) {
-    const out = [];
-    for (let step of f.fix_steps) {
-      for (const [from, to] of STEP_REPLACE) step = step.replace(from, to);
-      if (step.startsWith("「修正版を作成」で")) continue;
-      step = step.replace(/^Word で直す場合[：は]/, "");
-      out.push(step);
+
+  // src/fix/xmlOps.ts
+  var XML_SPACE = `{${XML_NS}}space`;
+  function unwrap(el2, children) {
+    const parent = el2.parent;
+    if (parent === null) return;
+    let idx = parent.index(el2);
+    for (const child of (children ?? el2.children).slice()) {
+      parent.insert(idx, child);
+      idx += 1;
+    }
+    parent.remove(el2);
+  }
+  function remove(el2) {
+    if (el2.parent !== null) el2.parent.remove(el2);
+  }
+  function charUnits(text) {
+    let n = 0;
+    for (const c of text) n += isEawFWA(c) ? 1 : 0.5;
+    return n;
+  }
+  function pyRound(x) {
+    const f = Math.floor(x);
+    const d = x - f;
+    if (d < 0.5) return f;
+    if (d > 0.5) return f + 1;
+    return f % 2 === 0 ? f : f + 1;
+  }
+  function spreadWithSpaces(text, widthChars) {
+    const spaces = pyRound(widthChars - charUnits(text));
+    if (spaces <= 0) return text;
+    const cs = Array.from(text);
+    if (cs.length === 1) return text + "　".repeat(spaces);
+    const gaps = cs.length - 1;
+    const base = Math.floor(spaces / gaps);
+    const extra = spaces % gaps;
+    let out = "";
+    cs.forEach((ch, i) => {
+      out += ch;
+      if (i < gaps) out += "　".repeat(base + (i < extra ? 1 : 0));
+    });
+    return out;
+  }
+  function setGroupText(group, text) {
+    const first = group[0];
+    const ts = first.findall("w:t", NS);
+    if (ts.length) {
+      ts[0].text = text;
+      ts[0].set(XML_SPACE, "preserve");
+      for (const t of ts.slice(1)) remove(t);
+    }
+    for (const r of group.slice(1)) for (const t of r.findall("w:t", NS)) remove(t);
+  }
+
+  // src/fix/engine.ts
+  var W_RPR2 = q("w:rPr");
+  var W_PPR = q("w:pPr");
+  var R_NS_PREFIX = `{${NS.r}}`;
+  var CT = "{http://schemas.openxmlformats.org/package/2006/content-types}";
+  function pyRepr(s) {
+    const quote = s.includes("'") && !s.includes('"') ? '"' : "'";
+    let out = quote;
+    for (const ch of s) {
+      const cp = ch.codePointAt(0);
+      if (ch === "\\" || ch === quote) out += "\\" + ch;
+      else if (ch === "	") out += "\\t";
+      else if (ch === "\n") out += "\\n";
+      else if (ch === "\r") out += "\\r";
+      else if (ch !== " " && /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\p{Zs}]/u.test(ch)) {
+        if (cp < 256) out += "\\x" + cp.toString(16).padStart(2, "0");
+        else if (cp < 65536) out += "\\u" + cp.toString(16).padStart(4, "0");
+        else out += "\\U" + cp.toString(16).padStart(8, "0");
+      } else out += ch;
+    }
+    return out + quote;
+  }
+  function lastChar(s) {
+    const a = Array.from(s);
+    return a[a.length - 1];
+  }
+  var Fixer = class {
+    pkg;
+    actions;
+    actionsRedacted;
+    parts;
+    styles;
+    styleChanges = 0;
+    fitTextChanges = [];
+    constructor(pkg, actions, actionsRedacted) {
+      this.pkg = pkg;
+      this.actions = actions;
+      this.actionsRedacted = actionsRedacted;
+      this.parts = pkg.textParts();
+      this.styles = pkg.styles();
+    }
+    log(label, count, detail = "") {
+      if (count) {
+        this.actions.push(`${label}：${count}件` + (detail ? `（${detail}）` : ""));
+        this.actionsRedacted.push(`${label}：${count}件`);
+      }
+    }
+    note(text) {
+      this.actions.push(text);
+      this.actionsRedacted.push(text);
+    }
+    allRoots(includeStyles = false) {
+      const roots = this.parts.map((p) => p.root);
+      if (includeStyles && this.styles !== null) roots.push(this.styles);
+      return roots;
+    }
+    /** 本文側の変更は件数に数え、スタイル定義の変更は別に数えて最後にまとめて表示する */
+    counted(root) {
+      if (root === this.styles) {
+        this.styleChanges += 1;
+        return 0;
+      }
+      return 1;
+    }
+    run(o, fitTextMode = null) {
+      if (o.revisions) this.fixRevisions();
+      if (o.comments) this.fixComments();
+      if (o.hyperlinks) this.fixHyperlinks();
+      if (o.merge_fields) this.fixMergeFields();
+      if (o.fields) {
+        this.fixFields((kind) => kind !== "HYPERLINK" && !MERGE_FIELD_KINDS.has(kind), "フィールドを文字に変換");
+      }
+      if (o.content_controls) this.fixContentControls();
+      if (o.hidden_text) this.fixHiddenText();
+      if (fitTextMode === FIT_TEXT_SPACES || fitTextMode === FIT_TEXT_REMOVE) this.fixFitText(fitTextMode);
+      if (o.distribute) this.fixDistribute();
+      if (o.char_spacing) this.fixCharSpacing();
+      if (o.east_asian_layout) this.fixEastAsianLayout();
+      if (o.special_hyphens) this.fixSpecialHyphens();
+      if (o.chars || o.symbols) this.fixChars(o.symbols);
+      if (o.decorations) this.fixRprItems(DECORATIONS, "文字の装飾を解除");
+      if (o.colors) this.fixRprItems(SOFT_DECORATIONS, "文字の色・蛍光ペンを解除");
+      if (o.fonts) this.fixFonts();
+      if (o.margins) this.fixMargins();
+      if (o.template_mark) this.fixTemplateMark();
+      this.removeEmptyRuns();
+      if (this.styleChanges) {
+        this.note(`スタイル定義（段落・文字の書式のひな形）も修正：${this.styleChanges}か所（スタイル経由で設定されていた書式も解除するため）`);
+      }
+      if (this.actions.length) {
+        this.note("※ ページ数は修正前の記録のままです。修正版を Word で開いて見た目を確認し、最終的なページ数は e内容証明の「文書確認」画面で確認してください（Word のページ数は、中身が同じでも PC やファイルの状態によって変わることがあります）。");
+      }
+    }
+    // ---- 装飾・フォント・差込フィールド ----
+    fixRprItems(table, label) {
+      let n = 0;
+      for (const root of this.allRoots(true)) {
+        for (const rpr of Array.from(root.iter(W_RPR2))) {
+          for (const [tag, , isOn] of table) {
+            const el2 = rpr.find(tag, NS);
+            if (el2 !== null && isOn(el2)) {
+              remove(el2);
+              n += this.counted(root);
+            }
+          }
+        }
+      }
+      this.log(label, n);
+    }
+    fixFonts() {
+      const fontsOfTheme = themeFonts(this.pkg.theme());
+      const replacement = (name) => name.includes("ゴシック") || name.toLowerCase().includes("gothic") ? "ＭＳ ゴシック" : "ＭＳ 明朝";
+      let n = 0;
+      const roots = this.allRoots(true);
+      const numbering = this.pkg.relatedParts("numbering");
+      if (numbering.length) {
+        const root = this.pkg.xml(numbering[0]);
+        if (root !== null) roots.push(root);
+      }
+      const themeAttr = q("w:eastAsiaTheme");
+      const eastAttr = q("w:eastAsia");
+      for (const root of roots) {
+        for (const rf of root.iter(q("w:rFonts"))) {
+          const theme = rf.get(themeAttr);
+          const name = theme ? fontsOfTheme.get(theme) : rf.get(eastAttr);
+          if (name && !ALLOWED_FONTS.has(normalizeFont(name))) {
+            rf.attrib.delete(themeAttr);
+            rf.set(eastAttr, replacement(name));
+            n += this.counted(root);
+          }
+        }
+      }
+      this.log("日本語のフォントを MS明朝/MSゴシック に変更", n);
+    }
+    /**
+     * 公式雛形の印（customUI/customUI14.xml とそれを指す関係）を足す。本文・書式には触れない。
+     * 既に別のリボン設定がある文書（マクロ付きの文書など）は、上書きすると元の設定が壊れるので足さない。
+     */
+    fixTemplateMark() {
+      const pkg = this.pkg;
+      if (hasTemplateMark(pkg)) return;
+      const rels = pkg.xml("_rels/.rels");
+      const types = pkg.xml("[Content_Types].xml");
+      if (rels === null || types === null) return;
+      const relEls = rels.findall("rel:Relationship", NS);
+      const taken = pkg.has(TEMPLATE_UI_PART) || relEls.some((r) => r.get("Type") === TEMPLATE_UI_REL_TYPE);
+      if (taken) {
+        this.note("※ 別のリボン設定（customUI）があるため、雛形の印は足していません。公式の雛形に本文を貼り付け直してください。");
+        return;
+      }
+      const used = new Set(relEls.map((r) => r.get("Id")));
+      let n = 1;
+      while (used.has(`rId${n}`)) n += 1;
+      const rel = makeElement(`{${NS.rel}}Relationship`, rels);
+      rel.set("Id", `rId${n}`);
+      rel.set("Type", TEMPLATE_UI_REL_TYPE);
+      rel.set("Target", TEMPLATE_UI_PART);
+      if (!Array.from(types.iter(CT + "Default")).some((d) => d.get("Extension", "").toLowerCase() === "xml")) {
+        const o = makeElement(CT + "Override", types);
+        o.set("PartName", "/" + TEMPLATE_UI_PART);
+        o.set("ContentType", "application/xml");
+      }
+      pkg.addPart(TEMPLATE_UI_PART, new TextEncoder().encode(TEMPLATE_UI_XML));
+      this.log("公式雛形の印（識別データ）を追加", 1);
+    }
+    /** 各セクションの余白のうち、規定の最小値に足りないものだけを最小値（雛形と同じ値）にする */
+    fixMargins() {
+      let n = 0;
+      const body = this.pkg.xml(this.pkg.mainName);
+      for (const sect of iterTag(body, "w:sectPr")) {
+        const sz = sect.find("w:pgSz", NS);
+        const mar = sect.find("w:pgMar", NS);
+        if (sz === null || mar === null) continue;
+        const landscape = twips(sz.get(q("w:w"))) > twips(sz.get(q("w:h")));
+        for (const [edge, mm] of MIN_MARGINS[landscape ? "landscape" : "portrait"]) {
+          const need = minMarginTwips(mm);
+          if (Math.abs(twips(mar.get(q(`w:${edge}`)))) < need) {
+            mar.set(q(`w:${edge}`), String(need));
+            n += 1;
+          }
+        }
+      }
+      this.log("余白を規定の最小値まで広げる", n);
+    }
+    fixMergeFields() {
+      let n = this.fixFields((kind) => MERGE_FIELD_KINDS.has(kind), null);
+      const settings = this.pkg.settings();
+      if (settings !== null) {
+        for (const el2 of settings.findall("w:mailMerge", NS)) {
+          remove(el2);
+          n += 1;
+        }
+      }
+      this.log("差込フィールドを文字に変換", n);
+    }
+    // ---- 変更履歴 ----
+    fixRevisions() {
+      let n = 0;
+      for (const root of this.allRoots()) {
+        for (const tag of ["del", "moveFrom"]) {
+          for (const el2 of Array.from(root.iter(q(`w:${tag}`)))) {
+            remove(el2);
+            n += 1;
+          }
+        }
+        for (const tag of ["ins", "moveTo"]) {
+          for (const el2 of Array.from(root.iter(q(`w:${tag}`)))) {
+            if (el2.parent !== null && el2.parent.tag === W_RPR2) remove(el2);
+            else unwrap(el2);
+            n += 1;
+          }
+        }
+        for (const tag of [
+          "rPrChange",
+          "pPrChange",
+          "sectPrChange",
+          "tblPrChange",
+          "trPrChange",
+          "tcPrChange",
+          "tblGridChange",
+          "numberingChange",
+          "cellIns",
+          "cellDel",
+          "cellMerge",
+          "moveFromRangeStart",
+          "moveFromRangeEnd",
+          "moveToRangeStart",
+          "moveToRangeEnd"
+        ]) {
+          for (const el2 of Array.from(root.iter(q(`w:${tag}`)))) {
+            remove(el2);
+            if (!tag.startsWith("move")) n += 1;
+          }
+        }
+      }
+      this.log("変更履歴を反映", n);
+      const settings = this.pkg.settings();
+      if (settings !== null) {
+        for (const el2 of settings.findall("w:trackRevisions", NS)) {
+          if (onOff(el2)) {
+            remove(el2);
+            this.note("変更履歴の記録をオフ");
+          }
+        }
+      }
+    }
+    // ---- コメント ----
+    fixComments() {
+      let n = 0;
+      for (const root of this.allRoots()) {
+        for (const tag of ["commentRangeStart", "commentRangeEnd", "commentReference"]) {
+          for (const el2 of Array.from(root.iter(q(`w:${tag}`)))) {
+            remove(el2);
+            if (tag === "commentReference") n += 1;
+          }
+        }
+      }
+      const removed = this.removeRelatedParts(["comments", "commentsExtended", "commentsIds", "commentsExtensible"]);
+      if (n || removed) this.note(`コメントを削除：${n}件`);
+    }
+    removeRelatedParts(relTypes) {
+      const main = this.pkg.mainName;
+      const relsRoot = this.pkg.xml(DocxPackage.relsName(main));
+      const ct = this.pkg.xml("[Content_Types].xml");
+      let removed = 0;
+      if (relsRoot === null) return 0;
+      for (const rel of relsRoot.findall("rel:Relationship", NS)) {
+        const type = rel.get("Type", "");
+        if (relTypes.includes(type.slice(type.lastIndexOf("/") + 1))) {
+          const name = this.pkg.resolveTarget(main, rel.get("Target"));
+          this.pkg.removePart(name);
+          relsRoot.remove(rel);
+          if (ct !== null) {
+            for (const ov of ct.findall("ct:Override", NS)) {
+              if (ov.get("PartName", "").replace(/^\/+/, "") === name) ct.remove(ov);
+            }
+          }
+          removed += 1;
+        }
+      }
+      return removed;
+    }
+    // ---- ハイパーリンク・フィールド ----
+    hyperlinkStyleIds() {
+      const ids = /* @__PURE__ */ new Set();
+      if (this.styles !== null) {
+        for (const s of this.styles.findall("w:style", NS)) {
+          const name = s.find("w:name", NS);
+          if (name !== null && ["hyperlink", "followedhyperlink"].includes(name.get(W_VAL, "").toLowerCase())) {
+            ids.add(s.get(q("w:styleId")));
+          }
+        }
+      }
+      return ids;
+    }
+    stripLinkStyle(runs, styleIds) {
+      for (const r of runs) {
+        const rs = r.find("w:rPr/w:rStyle", NS);
+        if (rs !== null && styleIds.has(rs.get(W_VAL))) remove(rs);
+      }
+    }
+    fixHyperlinks() {
+      const styleIds = this.hyperlinkStyleIds();
+      let n = 0;
+      for (const part of this.parts) {
+        for (const hl of Array.from(part.root.iter(q("w:hyperlink")))) {
+          this.stripLinkStyle(hl.iter(W_R), styleIds);
+          unwrap(hl);
+          n += 1;
+        }
+        this.removeUnusedHyperlinkRels(part.name, part.root);
+      }
+      n += this.fixFields((kind) => kind === "HYPERLINK", null, styleIds);
+      this.log("ハイパーリンクを解除", n);
+    }
+    removeUnusedHyperlinkRels(partName, root) {
+      const relsRoot = this.pkg.xml(DocxPackage.relsName(partName));
+      if (relsRoot === null) return;
+      const used = /* @__PURE__ */ new Set();
+      for (const el2 of root.iter()) for (const [k, v] of el2.attrib) if (k.startsWith(R_NS_PREFIX)) used.add(v);
+      for (const rel of relsRoot.findall("rel:Relationship", NS)) {
+        if (rel.get("Type", "").endsWith("/hyperlink") && !used.has(rel.get("Id"))) relsRoot.remove(rel);
+      }
+    }
+    fixFields(predicate, label, stripStyleIds = null) {
+      let n = 0;
+      for (const part of this.parts) {
+        for (const fld of collectFields(part.root)) {
+          if (!predicate(fld.kind)) continue;
+          if (stripStyleIds !== null && stripStyleIds.size) {
+            let runs = fld.result.map((t) => t.parent);
+            if (fld.simple !== null) runs = Array.from(fld.simple.iter(W_R));
+            this.stripLinkStyle(runs, stripStyleIds);
+          }
+          if (fld.simple !== null) unwrap(fld.simple);
+          else for (const el2 of [...fld.markers, ...fld.code]) remove(el2);
+          n += 1;
+        }
+      }
+      if (label) this.log(label, n);
+      return n;
+    }
+    fixContentControls() {
+      let n = 0;
+      for (const root of this.allRoots()) {
+        for (const sdt of Array.from(root.iter(q("w:sdt"))).reverse()) {
+          const content = sdt.find("w:sdtContent", NS);
+          unwrap(sdt, content !== null ? content.children.slice() : []);
+          n += 1;
+        }
+      }
+      this.log("入力枠（コンテンツコントロール）を解除", n);
+    }
+    // ---- 書式 ----
+    fixHiddenText() {
+      let n = 0;
+      for (const root of this.allRoots()) {
+        for (const r of Array.from(root.iter(W_R))) {
+          if (onOff(r.find("w:rPr/w:vanish", NS)) && r.find("w:fldChar", NS) === null) {
+            if (strip(r.findall("w:t", NS).map((t) => t.text ?? "").join(""))) n += 1;
+            remove(r);
+          }
+        }
+      }
+      this.log("隠し文字を削除", n);
+    }
+    /** 文字の均等割り付けを直す。同じ均等割り付け（w:fitText の w:id が同じ）の連続した run をまとめて扱う */
+    fixFitText(mode) {
+      const styles = new StyleResolver(this.styles, this.pkg.theme());
+      let n = 0;
+      for (const part of this.parts) {
+        for (const p of Array.from(part.root.iter(q("w:p")))) {
+          for (const group of fitTextGroups(p)) {
+            const fit = group[0].find("w:rPr/w:fitText", NS);
+            const before = group.map((r) => r.findall("w:t", NS).map((t) => t.text ?? "").join("")).join("");
+            let after = before;
+            if (mode === FIT_TEXT_SPACES && before) {
+              const size = styles.fontSizePt(group[0]);
+              const width = fit.get(W_VAL) ? twips(fit.get(W_VAL)) / (size * 20) : 0;
+              after = spreadWithSpaces(before, width);
+            }
+            for (const r of group) {
+              for (const tag of ["w:fitText", "w:spacing"]) {
+                const el2 = r.find(`w:rPr/${tag}`, NS);
+                if (el2 !== null) remove(el2);
+              }
+            }
+            if (after !== before) setGroupText(group, after);
+            if (strip(before)) this.fitTextChanges.push([part.area, before, after]);
+            n += 1;
+          }
+        }
+      }
+      if (this.styles !== null) {
+        for (const el2 of Array.from(this.styles.iter(q("w:fitText")))) {
+          remove(el2);
+          this.counted(this.styles);
+        }
+      }
+      const label = mode === FIT_TEXT_SPACES ? "文字の均等割り付けを全角スペースに置き換え" : "文字の均等割り付けを解除";
+      this.log(label, n);
+      if (n) this.note("※ 均等割り付けを直した箇所は、項目名の位置がそろっているか必ず確認してください。");
+    }
+    /** 段落の配置が「均等割り付け」のものを「両端揃え」にする */
+    fixDistribute() {
+      let n = 0;
+      for (const root of this.allRoots(true)) {
+        for (const jc of root.iter(q("w:jc"))) {
+          if (jc.parent.tag === W_PPR && ["distribute", "thaiDistribute"].includes(jc.get(W_VAL))) {
+            jc.set(W_VAL, "both");
+            n += this.counted(root);
+          }
+        }
+      }
+      this.log("段落の均等割り付けを両端揃えに変更", n);
+    }
+    fixCharSpacing() {
+      let n = 0;
+      for (const root of this.allRoots(true)) {
+        for (const rpr of root.iter(W_RPR2)) {
+          if (rpr.find("w:fitText", NS) !== null) continue;
+          for (const [tag, normal] of [["w", "100"], ["spacing", "0"]]) {
+            const el2 = rpr.find(`w:${tag}`, NS);
+            if (el2 !== null && el2.get(W_VAL) !== normal) {
+              remove(el2);
+              n += this.counted(root);
+            }
+          }
+        }
+      }
+      this.log("文字幅・文字間隔を標準に戻す", n);
+    }
+    fixEastAsianLayout() {
+      let n = 0;
+      for (const root of this.allRoots(true)) {
+        for (const el2 of Array.from(root.iter(q("w:eastAsianLayout")))) {
+          remove(el2);
+          n += this.counted(root);
+        }
+        for (const ruby of Array.from(root.iter(q("w:ruby")))) {
+          const outer = ruby.parent;
+          const base = ruby.find("w:rubyBase", NS);
+          const baseRuns = base !== null ? base.children.slice() : [];
+          if (outer !== null && outer.tag === W_R) unwrap(outer, baseRuns);
+          else unwrap(ruby, baseRuns);
+          n += 1;
+        }
+      }
+      this.log("ルビ・縦中横・組み文字を解除", n);
+    }
+    // ---- 文字 ----
+    fixSpecialHyphens() {
+      let n = 0;
+      for (const root of this.allRoots()) {
+        for (const el2 of Array.from(root.iter(q("w:noBreakHyphen")))) {
+          const t = makeElement(W_T);
+          t.text = "-";
+          el2.parent.replace(el2, t);
+          n += 1;
+        }
+        for (const el2 of Array.from(root.iter(q("w:softHyphen")))) {
+          remove(el2);
+          n += 1;
+        }
+      }
+      this.log("特殊なハイフンを置き換え", n);
+    }
+    /**
+     * 半角の濁点・半濁点（ﾞ ﾟ）が前の文字と別の run に分かれていたら、前の run に移す。
+     * 別々に全角へ変換すると「カ」＋結合用の濁点になり、使用できない文字が残ってしまうため
+     */
+    joinSplitSoundMarks(root) {
+      for (const p of root.iter(q("w:p"))) {
+        const texts = Array.from(p.iter(W_T)).filter((t) => t.text);
+        for (let i = 0; i + 1 < texts.length; i++) {
+          const prev = texts[i];
+          const cur = texts[i + 1];
+          const curText = cur.text ?? "";
+          const marks = curText.length - curText.replace(/^[ﾞﾟ]+/, "").length;
+          const last = lastChar(prev.text ?? "");
+          if (marks && last !== void 0 && "｡" <= last && last <= "ﾟ") {
+            prev.text = (prev.text ?? "") + curText.slice(0, marks);
+            cur.text = curText.slice(marks);
+          }
+        }
+      }
+    }
+    fixChars(includeSymbols = false) {
+      const total2 = /* @__PURE__ */ new Map();
+      for (const root of this.allRoots()) {
+        this.joinSplitSoundMarks(root);
+        for (const t of root.iter(W_T)) {
+          if (!t.text) continue;
+          const [neu, counts] = replaceChars(t.text, includeSymbols);
+          if (counts.size) {
+            t.text = neu;
+            if (neu !== strip(neu)) t.set(XML_SPACE, "preserve");
+            for (const [k, v] of counts) total2.set(k, (total2.get(k) ?? 0) + v);
+          }
+        }
+      }
+      if (total2.size) {
+        const keys = Array.from(total2.keys());
+        const detail = keys.slice(0, 10).map((k) => `${strip(k) ? k : pyRepr(k)}→${REPLACEMENTS.get(k) ?? k.normalize("NFKC")}`).join("、");
+        let sum = 0;
+        for (const v of total2.values()) sum += v;
+        this.log("環境依存文字を置き換え", sum, detail + (keys.length > 10 ? " ほか" : ""));
+      }
+    }
+    removeEmptyRuns() {
+      for (const root of this.allRoots()) {
+        for (const r of Array.from(root.iter(W_R))) {
+          if (r.children.every((child) => child.tag === W_RPR2)) remove(r);
+        }
+      }
+    }
+  };
+
+  // src/fix/textCompare.ts
+  var W_RT = q("w:rt");
+  var W_MOVEFROM = q("w:moveFrom");
+  var W_DEL = q("w:del");
+  function firstAncestor(el2, tag) {
+    for (const a of el2.iterancestors(tag)) return a;
+    return null;
+  }
+  function documentText(pkg, o = {}) {
+    const paragraphs = [];
+    for (const part of pkg.textParts()) {
+      const fieldCode = /* @__PURE__ */ new Set();
+      for (const fld of collectFields(part.root)) for (const el2 of fld.code) fieldCode.add(el2);
+      for (const p of iterTag(part.root, "w:p")) {
+        const chunks = [];
+        for (const t of p.iter(W_T)) {
+          if (inFallback(t) || fieldCode.has(t)) continue;
+          if (firstAncestor(t, W_P) !== p) continue;
+          const ancestors = new Set(Array.from(t.iterancestors(), (a) => a.tag));
+          if (o.skipRuby && ancestors.has(W_RT)) continue;
+          if (o.skipMoved && (ancestors.has(W_MOVEFROM) || ancestors.has(W_DEL))) continue;
+          if (o.skipHidden) {
+            const run = firstAncestor(t, W_R);
+            if (run !== null && onOff(run.find("w:rPr/w:vanish", NS)) && run.find("w:fldChar", NS) === null) continue;
+          }
+          chunks.push(t.text ?? "");
+        }
+        const text = chunks.join("");
+        paragraphs.push(o.transform ? o.transform(text) : text);
+      }
+    }
+    return paragraphs;
+  }
+  function counter(paragraphs) {
+    const c = /* @__PURE__ */ new Map();
+    for (const text of paragraphs) for (const ch of text) if (!isSpace(ch)) c.set(ch, (c.get(ch) ?? 0) + 1);
+    return c;
+  }
+  function subtract(a, b) {
+    const out = /* @__PURE__ */ new Map();
+    for (const [k, v] of a) {
+      const d = v - (b.get(k) ?? 0);
+      if (d > 0) out.set(k, d);
     }
     return out;
   }
-  function messageFor(f) {
-    return f.message.replaceAll("［自動］", "［置き換え］");
+  function total(c) {
+    let n = 0;
+    for (const v of c.values()) n += v;
+    return n;
   }
+  function elements(c) {
+    const out = [];
+    for (const [k, v] of c) for (let i = 0; i < v; i++) out.push(k);
+    return out.sort(cmpStr).join("");
+  }
+  var TextComparison = class {
+    beforeChars;
+    afterChars;
+    beforeParagraphs;
+    afterParagraphs;
+    missing;
+    // 修正前にあって修正後にない文字
+    extra;
+    // 修正後に増えた文字
+    constructor(beforeChars, afterChars, beforeParagraphs, afterParagraphs, missing, extra) {
+      this.beforeChars = beforeChars;
+      this.afterChars = afterChars;
+      this.beforeParagraphs = beforeParagraphs;
+      this.afterParagraphs = afterParagraphs;
+      this.missing = missing;
+      this.extra = extra;
+    }
+    get ok() {
+      return this.missing.size === 0;
+    }
+    get missingCount() {
+      return total(this.missing);
+    }
+    get extraCount() {
+      return total(this.extra);
+    }
+    summary(redact = false) {
+      const lines = [
+        `文字数（空白を除く）：${this.beforeChars} → ${this.afterChars}`,
+        `文字のある段落の数：${this.beforeParagraphs} → ${this.afterParagraphs}`
+      ];
+      if (this.ok) lines.push("失われた文字：なし");
+      else {
+        const detail = redact ? "" : "（" + Array.from(elements(this.missing)).slice(0, 40).join("") + "）";
+        lines.push(`失われた文字：${this.missingCount} 文字${detail}`);
+      }
+      if (this.extra.size) {
+        const detail = redact ? "" : "（" + Array.from(elements(this.extra)).slice(0, 40).join("") + "）";
+        lines.push(`増えた文字：${this.extraCount} 文字${detail}`);
+      }
+      return lines;
+    }
+    toDict(redact = false) {
+      const d = {
+        ok: this.ok,
+        before_chars: this.beforeChars,
+        after_chars: this.afterChars,
+        before_paragraphs: this.beforeParagraphs,
+        after_paragraphs: this.afterParagraphs,
+        missing_count: this.missingCount,
+        extra_count: this.extraCount
+      };
+      if (!redact) {
+        d.missing = elements(this.missing);
+        d.extra = elements(this.extra);
+      }
+      return d;
+    }
+  };
+  function compareParagraphs(before, after, allowedExtra = "") {
+    const b = counter(before);
+    const a = counter(after);
+    const extra = subtract(a, b);
+    for (const ch of allowedExtra) extra.delete(ch);
+    return new TextComparison(
+      total(b),
+      total(a),
+      before.filter((t) => strip(t)).length,
+      after.filter((t) => strip(t)).length,
+      subtract(b, a),
+      extra
+    );
+  }
+
+  // src/fix/index.ts
+  function halfWidth(s) {
+    let n = 0;
+    for (const c of s) n += isEawFWA(c) ? 2 : 1;
+    return n;
+  }
+  function defaultOutputName(fileName) {
+    const [stem, suffix] = splitName(fileName);
+    const tail = "_修正";
+    let base = Array.from(stem);
+    while (base.length && halfWidth(base.join("") + tail) > MAX_FILE_NAME) base = base.slice(0, -1);
+    return base.join("") + tail + suffix;
+  }
+  async function fixFile(fileName, bytes, requested = fixOptions(), fitTextMode = null) {
+    const before = await checkFile(fileName, bytes);
+    const relevant = new Set(optionsFor(before));
+    const options = Object.fromEntries(FIX_KEYS.map((k) => [k, requested[k] && relevant.has(k)]));
+    const beforeIds = new Set(before.findings.map((f) => f.id));
+    if (!beforeIds.has("DISTRIBUTE")) fitTextMode = null;
+    const pkg = await DocxPackage.open(bytes);
+    if (pkg.isStrict) {
+      throw new Error("Strict Open XML 形式の文書は自動修正できません。Word で「Word 文書 (*.docx)」として別名保存してから、もう一度チェックしてください。");
+    }
+    const expected = documentText(pkg, {
+      skipHidden: options.hidden_text,
+      skipRuby: options.east_asian_layout,
+      skipMoved: options.revisions,
+      transform: options.chars || options.symbols ? (t) => replaceChars(t, options.symbols)[0] : null
+    });
+    const actions = [];
+    const actionsRedacted = [];
+    const fixer = new Fixer(pkg, actions, actionsRedacted);
+    fixer.run(options, fitTextMode);
+    const output = await pkg.save();
+    const outputName = defaultOutputName(fileName);
+    const textCheck = compareParagraphs(
+      expected,
+      documentText(await DocxPackage.open(output)),
+      options.special_hyphens ? "-" : ""
+    );
+    if (!textCheck.ok) {
+      const warning = `⚠ 本文の文字が、意図した修正のほかに ${textCheck.missingCount} 文字減っています。修正版の内容を必ず確認してください。`;
+      actions.unshift(warning);
+      actionsRedacted.unshift(warning);
+    }
+    const after = await checkFile(outputName, output);
+    if (beforeIds.has("DISTRIBUTE") && (fitTextMode === null || fitTextMode === FIT_TEXT_MANUAL)) {
+      const note = "※ 文字の均等割り付けは自動では直していません。Word で手作業で直してください。";
+      actions.push(note);
+      actionsRedacted.push(note);
+    }
+    return {
+      outputName,
+      output,
+      actions,
+      actionsRedacted,
+      before,
+      after,
+      textCheck,
+      options,
+      fitTextMode,
+      fitTextChanges: fixer.fitTextChanges
+    };
+  }
+
+  // src/version.ts
+  var ENGINE_VERSION = "3.7.0";
+  var WEB_VERSION = "1.2.0";
+  var APP_TITLE = "e内容証明 送信エラーチェッカー";
 
   // src/ui/main.ts
   var $ = (id) => document.getElementById(id);
@@ -3472,6 +4692,7 @@ ${errorText(e)}`,
   var result = $("result");
   var findingsBox = $("findings");
   var current = null;
+  var currentBytes = null;
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -3517,10 +4738,10 @@ ${errorText(e)}`,
     const summary = el("summary");
     summary.append(el("span", `dot ${kind}`), el("span", "finding-title", f.title));
     if (f.incomplete) summary.append(el("span", "pill neutral", "検査未完了"));
+    else if (f.auto_fixable) summary.append(el("span", "pill accent", f.partial_fix ? "一部自動修正可" : "自動修正可"));
     d.append(summary);
     const body = el("div", "finding-body");
-    const message = messageFor(f);
-    if (message) body.append(el("p", "finding-message", message));
+    if (f.message) body.append(el("p", "finding-message", f.message));
     if (f.locations.length) {
       body.append(el("h4", void 0, "見つかった場所"));
       const ul = el("ul");
@@ -3528,9 +4749,9 @@ ${errorText(e)}`,
       body.append(ul);
       if (f.locations.length > 12) body.append(el("div", "more", `ほか ${f.locations.length - 12} 箇所`));
     }
-    const steps = stepsFor(f);
+    const steps = f.fix_steps;
     if (steps.length) {
-      body.append(el("h4", void 0, "Word での直し方"));
+      body.append(el("h4", void 0, "直し方"));
       const ol = el("ol");
       for (const step of steps) {
         const li = el("li");
@@ -3565,7 +4786,11 @@ ${errorText(e)}`,
     $("verdict-text").textContent = report.verdictText;
     let counts = `エラー ${report.errors.length} 件　・　警告 ${report.warnings.length} 件`;
     if (report.incompletes.length) counts += `　・　検査できなかった部分 ${report.incompletes.length} 件`;
+    const fixable = fixableFindings(report);
+    if (fixable.length) counts += `　・　うち ${fixable.length} 項目は自動修正できます`;
     $("verdict-counts").textContent = counts;
+    $("fix-open").disabled = !fixable.length;
+    $("fix-open").title = fixable.length ? "" : "自動で直せる項目はありません";
     findingsBox.replaceChildren();
     const groups = [
       ["error", "エラー（修正が必要）", report.errors, true],
@@ -3587,6 +4812,7 @@ ${errorText(e)}`,
   }
   function showFailure(fileName, error) {
     current = null;
+    currentBytes = null;
     empty.hidden = true;
     result.hidden = false;
     drop.classList.add("is-loaded");
@@ -3603,7 +4829,9 @@ ${errorText(e)}`,
     dropSub.textContent = "チェックしています…";
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      showReport(await checkFile(file.name, bytes));
+      const report = await checkFile(file.name, bytes);
+      currentBytes = bytes;
+      showReport(report);
     } catch (e) {
       console.error(e);
       showFailure(file.name, e);
@@ -3641,8 +4869,17 @@ ${errorText(e)}`,
   function reportText(report) {
     return report.toText(
       `${APP_TITLE} ブラウザ版 ${WEB_VERSION}（判定は v${ENGINE_VERSION} と同じ）`,
-      (f) => ({ message: messageFor(f), steps: stepsFor(f) })
+      (f) => ({ message: f.message, steps: f.fix_steps })
     );
+  }
+  function download(data, type, name) {
+    const a = el("a");
+    a.href = URL.createObjectURL(new Blob([data], { type }));
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
   }
   $("copy").addEventListener("click", async () => {
     if (!current) return;
@@ -3661,14 +4898,11 @@ ${errorText(e)}`,
   });
   $("save").addEventListener("click", () => {
     if (!current) return;
-    const blob = new Blob(["\uFEFF" + reportText(current).replace(/\n/g, "\r\n")], { type: "text/plain;charset=utf-8" });
-    const a = el("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${splitName(current.fileName)[0]}_チェック結果.txt`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
+    download(
+      "\uFEFF" + reportText(current).replace(/\n/g, "\r\n"),
+      "text/plain;charset=utf-8",
+      `${splitName(current.fileName)[0]}_チェック結果.txt`
+    );
     toast("結果を保存しました");
   });
   var help = $("help");
@@ -3687,6 +4921,164 @@ ${errorText(e)}`,
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !help.hidden) closeHelp();
+  });
+  var DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  var fixBox = $("fix");
+  var fixBody = $("fix-body");
+  var fixFoot = $("fix-foot");
+  var fixBusy = false;
+  function fixableFindings(report) {
+    return [...report.errors, ...report.warnings].filter((f) => f.auto_fixable);
+  }
+  function button(text, primary, onClick) {
+    const b = el("button", primary ? void 0 : "sub", text);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  function closeFix() {
+    if (fixBusy) return;
+    fixBox.hidden = true;
+    $("fix-open").focus();
+  }
+  function openFix() {
+    if (!current || !currentBytes) return;
+    const report = current;
+    const bytes = currentBytes;
+    const options = optionsFor(report);
+    const fitFinding = report.findings.find((f) => f.id === "DISTRIBUTE") ?? null;
+    $("fix-title").textContent = "修正版を作成";
+    fixBody.replaceChildren(el(
+      "p",
+      "fix-lead",
+      "元のファイルはそのまま残し、直したコピー（修正版）を作ります。作った修正版は、結果を確かめてから保存（ダウンロード）できます。"
+    ));
+    const fitInputs = [];
+    if (fitFinding) {
+      const box = el("div", "fix-fit");
+      box.append(el("h3", void 0, "文字の均等割り付けの直し方を選んでください（必須）"));
+      let targets = fitFinding.locations.slice(0, 5).map((loc) => `「${loc.snippet}」`).join("、");
+      if (fitFinding.locations.length > 5) targets += " ほか";
+      box.append(el("p", void 0, `対象：${targets}。均等割り付けを直すと、項目名の幅や位置が変わることがあります。どの方法を選んでも、修正後に必ず配置を確認してください。`));
+      for (const [mode, label] of FIT_TEXT_MODES) {
+        const row = el("label", "fix-choice");
+        const radio = el("input");
+        radio.type = "radio";
+        radio.name = "fit-mode";
+        radio.value = mode;
+        fitInputs.push(radio);
+        row.append(radio, el("span", void 0, label + (mode === FIT_TEXT_SPACES ? "（おすすめ）" : "")));
+        box.append(row);
+      }
+      fixBody.append(box);
+    }
+    const checks = /* @__PURE__ */ new Map();
+    const manual = [...report.errors, ...report.warnings].filter((f) => !f.auto_fixable || f.partial_fix);
+    if (options.length || manual.length || !fitFinding) {
+      fixBody.append(el("h3", void 0, options.length ? "行う修正" : "注意事項"));
+      for (const key of options) {
+        const row = el("label", "fix-choice");
+        const box = el("input");
+        box.type = "checkbox";
+        box.checked = FIX_DEFAULTS[key];
+        checks.set(key, box);
+        row.append(box, el("span", void 0, FIX_LABELS[key]));
+        fixBody.append(row);
+        const note = FIX_NOTES[key];
+        if (note) fixBody.append(el("p", "fix-choice-note", `初期状態はオフ：${note}`));
+      }
+      const notes = [];
+      if (checks.has("hidden_text")) notes.push("隠し文字は削除されます（画面に見えていない文字です）。");
+      if (checks.has("revisions")) notes.push("変更履歴は「すべて反映（承諾）」した状態になります。");
+      if (manual.length) {
+        notes.push("次の項目は自動では直せないため、Wordで手作業が必要です：" + manual.slice(0, 4).map((f) => f.title.split("（")[0]).join("、") + (manual.length > 4 ? "ほか" : ""));
+      }
+      if (notes.length) {
+        const ul = el("ul", "fix-notes");
+        for (const n of notes) ul.append(el("li", void 0, `※ ${n}`));
+        fixBody.append(ul);
+      }
+    }
+    const error = el("p", "fix-error");
+    error.hidden = true;
+    fixBody.append(error);
+    const run = async () => {
+      const chosen = fitInputs.find((r) => r.checked);
+      const fitMode = chosen ? chosen.value : null;
+      if (fitFinding && fitMode === null) {
+        error.textContent = "文字の均等割り付けの直し方を選んでください。自動で直す場合も、手作業で直す場合も、修正後に配置を必ず確認してください。";
+        error.hidden = false;
+        fitInputs[0]?.focus();
+        return;
+      }
+      const requested = fixOptions(Object.fromEntries(Array.from(checks, ([k, c]) => [k, c.checked])));
+      fixBusy = true;
+      fixBody.replaceChildren(el("p", "busy", "修正版を作成しています…"));
+      fixFoot.replaceChildren();
+      try {
+        const r = await fixFile(report.fileName, bytes, requested, fitMode);
+        fixBusy = false;
+        showFixResult(r);
+      } catch (e) {
+        console.error(e);
+        fixBusy = false;
+        $("fix-title").textContent = "修正版を作成できませんでした";
+        fixBody.replaceChildren(el("p", "fix-error", e instanceof Error ? e.message : String(e)));
+        fixFoot.replaceChildren(button("閉じる", true, closeFix));
+      }
+    };
+    fixFoot.replaceChildren(button("キャンセル", false, closeFix), button("作成する", true, () => void run()));
+    fixBox.hidden = false;
+    fixFoot.lastElementChild.focus();
+  }
+  function showFixResult(r) {
+    $("fix-title").textContent = "修正版を作成しました";
+    fixBody.replaceChildren(el("p", "fix-lead", `修正版の名前：${r.outputName}（まだ保存していません）`));
+    fixBody.append(el("h3", void 0, "行った修正"));
+    const ul = el("ul", "fix-actions");
+    for (const a of r.actions.length ? r.actions : ["修正できる箇所はありませんでした"]) {
+      ul.append(el("li", a.startsWith("※") ? "note" : void 0, a));
+    }
+    fixBody.append(ul);
+    if (r.fitTextChanges.length) {
+      const box = el("div", "fix-fit");
+      box.append(el("h3", void 0, "必ず確認してください：文字の均等割り付けを直した箇所"));
+      const list = el("ul");
+      for (const [area, before, after2] of r.fitTextChanges.slice(0, 6)) list.append(el("li", void 0, `${area}「${before}」→「${after2}」`));
+      box.append(list);
+      if (r.fitTextChanges.length > 6) box.append(el("p", void 0, `ほか ${r.fitTextChanges.length - 6} 箇所`));
+      box.append(el("p", void 0, "修正版を Word で開き、項目名の位置や幅がそろっているかを確認してください。"));
+      fixBody.append(box);
+    }
+    const ok = r.textCheck.ok;
+    fixBody.append(el("div", `fix-check ${ok ? "ok" : "ng"}`, ok ? "本文の文字：意図した修正のほかに失われた文字はありません" : `本文の文字：意図した修正のほかに ${r.textCheck.missingCount} 文字減っています。修正版の内容を必ず確認してください`));
+    const after = r.after;
+    let counts = `エラー ${after.errors.length} 件・警告 ${after.warnings.length} 件`;
+    if (after.incompletes.length) counts += `・検査できなかった部分 ${after.incompletes.length} 件`;
+    fixBody.append(el("p", void 0, `修正版の再チェック：${after.verdictText}（${counts}）`));
+    const save = () => {
+      download(r.output, DOCX_TYPE, r.outputName);
+      toast("修正版を保存しました");
+    };
+    const showAfter = () => {
+      fixBox.hidden = true;
+      currentBytes = r.output;
+      showReport(after);
+    };
+    fixFoot.replaceChildren(
+      button("閉じる", false, closeFix),
+      button("修正版の結果を見る", false, showAfter),
+      button("修正版を保存する", true, save)
+    );
+    fixFoot.lastElementChild.focus();
+  }
+  $("fix-open").addEventListener("click", openFix);
+  $("fix-close").addEventListener("click", closeFix);
+  fixBox.addEventListener("click", (e) => {
+    if (e.target === fixBox) closeFix();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !fixBox.hidden) closeFix();
   });
 })();
 

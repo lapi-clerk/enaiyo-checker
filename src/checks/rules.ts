@@ -3,6 +3,16 @@
 export const TEMPLATE_URL = "https://www.post.japanpost.jp/service/send/domestic/web/electronic-certified-mail/download.html";
 
 export const MAX_PAGES = 5;
+
+// 公式雛形の印（識別データ）。雛形にだけある、中身が空のリボン設定（Python 版 rules.py と同じ）。
+// 雛形が改定されたら TEMPLATE_UI_XML を新しい雛形の customUI/customUI14.xml に差し替える。
+export const TEMPLATE_UI_PART = "customUI/customUI14.xml";
+export const TEMPLATE_UI_REL_TYPE = "http://schemas.microsoft.com/office/2007/relationships/ui/extensibility";
+export const TEMPLATE_UI_XML =
+  '<?xml version="1.0" encoding="utf-8" ?>\r\n' +
+  "<!-- NMLA4150525SVerA.0.1 -->\r\n" +
+  '<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui">\r\n' +
+  "</customUI>"; // 雛形どおり、最後は改行なし（156 バイト）
 export const MIN_FONT_PT = 10.5;
 export const MAX_FONT_PT = 145;
 

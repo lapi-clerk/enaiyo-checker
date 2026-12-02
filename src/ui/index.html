@@ -49,6 +49,8 @@
     </div>
   </div>
   <div class="actions result-actions">
+    <button type="button" id="fix-open">修正版を作成…</button>
+    <span class="spacer"></span>
     <button type="button" class="sub" id="copy">結果をコピーする</button>
     <button type="button" class="sub" id="save">結果を保存する</button>
   </div>
@@ -58,6 +60,17 @@
 <p class="local-note">※ このツールは目安です。最終的な判定は e内容証明の「文書確認」画面で行ってください。</p>
 
 <div class="toast" id="toast" role="status" hidden></div>
+
+<div class="modal-overlay" id="fix" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="fix-title">
+    <div class="modal-head">
+      <h2 id="fix-title">修正版を作成</h2>
+      <button type="button" class="modal-close" id="fix-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-body" id="fix-body"></div>
+    <div class="modal-foot actions" id="fix-foot"></div>
+  </div>
+</div>
 
 <div class="modal-overlay" id="help" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="help-title">
@@ -98,10 +111,18 @@
       <p>日本郵便の作成規定・よくある質問と、架空の文書を実際に「文書確認」まで進めた検証結果にもとづいています。
         検証できていない項目は「推定」として警告にとどめています。</p>
       <p>文書の作り直しには、日本郵便の<a href="{{TEMPLATE_URL}}" target="_blank" rel="noopener noreferrer">雛形ファイル</a>が便利です。</p>
-      <h3>このブラウザ版でできないこと</h3>
+      <h3>修正版を作成する</h3>
+      <p>「自動修正可」の札が付いた項目は、「修正版を作成…」で直したファイル（修正版）を作れます。
+        直す項目を選んで「作成する」を押すと、このページの中で直し、結果を表示します。
+        「修正版を保存する」を押すと、「元の名前_修正.docx」としてダウンロードします。元のファイルは変わりません。</p>
       <ul>
-        <li>自動で直したファイル（修正版）を作ることはできません。直し方を見ながら Word で直してください。</li>
-        <li>ページ数は、Word が最後に保存したときに記録した値です。</li>
+        <li>修正版を作ったら、本文の文字が意図せず減っていないかを自動で照らし合わせ、修正版をもう一度チェックします。</li>
+        <li>修正版は必ず Word で開いて、見た目（特に均等割り付けを直した箇所の配置）を確かめてください。</li>
+        <li>表・画像・テキストボックスや、髙・﨑などの異体字は自動では直せません。直し方を見ながら Word で直してください。</li>
+      </ul>
+      <h3>気をつけること</h3>
+      <ul>
+        <li>ページ数は、Word が最後に保存したときに記録した値です。修正版のページ数は、Word で開いて確かめてください。</li>
         <li>Chrome・Edge（2023 年以降の版）で動作を確かめています。</li>
       </ul>
       <p class="modal-note">判定はプログラムが決まった規則で行い、AI は使っていません。最終的な判定は e内容証明の「文書確認」画面で行ってください。</p>

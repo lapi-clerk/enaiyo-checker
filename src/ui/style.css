@@ -67,3 +67,25 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
   padding: .55em 1.2em; border-radius: 8px; font-size: .92em; z-index: 60; }
 
 .busy { color: var(--muted); }
+
+/* 修正版を作成 */
+.result-actions .spacer { flex: 1 1 auto; }
+.result-actions #fix-open:disabled { opacity: .45; cursor: not-allowed; }
+.modal-foot { justify-content: flex-end; padding: .8em 1.1em 1.1em; border-top: 1px solid var(--line); }
+.fix-lead { margin: 0 0 .8em; color: var(--muted); font-size: .92em; }
+.fix-fit { background: var(--warn-bg); color: var(--warn-fg); border-radius: var(--radius); padding: .8em 1em; margin: 0 0 1em; }
+.fix-fit h3, .fix-fit p { color: var(--warn-fg); }
+.fix-fit p { font-size: .9em; }
+.fix-choice { display: flex; align-items: flex-start; gap: .5em; margin: .35em 0; cursor: pointer; }
+.fix-choice input { flex: none; margin-top: .3em; }
+.fix-choice-note { margin: 0 0 .3em 1.6em; color: var(--muted); font-size: .85em; }
+.fix-notes { margin: .8em 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .86em; }
+.fix-notes li { margin: .2em 0; }
+.fix-actions { margin: .3em 0; padding-left: 1.3em; font-size: .92em; }
+.fix-actions li { margin: .2em 0; word-break: break-all; }
+.fix-actions li.note { list-style: none; margin-left: -1.3em; color: var(--muted); }
+.fix-check { margin: .8em 0; padding: .6em .9em; border-radius: var(--radius); font-size: .92em; }
+.fix-check.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.fix-check.ng { background: var(--danger-bg); color: var(--danger-fg); font-weight: 700; }
+.fix-error { color: var(--danger-fg); }
+.finding .pill { flex: none; font-size: .8em; }

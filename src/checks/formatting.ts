@@ -6,14 +6,14 @@ import { fmtFixed, fmtPlusG, strip } from "../py.ts";
 import { Element } from "../xml.ts";
 import { CheckContext } from "./context.ts";
 
-type Rule = [tag: string, label: string, isOn: (el: Element) => boolean];
+export type Rule = [tag: string, label: string, isOn: (el: Element) => boolean];
 
 const notIn = (v: string | undefined, values: (string | undefined)[]) => !values.includes(v);
 const always = () => true;
 
 // 作成規定「太字・斜体のみのサポート（その他装飾はエラーとなります。）」
 // Word のフォント画面で「文字飾り」等に並ぶもの・囲み線・網かけ・文字の効果をエラーとする
-const DECORATIONS: Rule[] = [
+export const DECORATIONS: Rule[] = [
   ["w:u", "下線", (el) => notIn(el.get(W_VAL), ["none"])],
   ["w:strike", "取り消し線", (el) => onOff(el)],
   ["w:dstrike", "二重取り消し線", (el) => onOff(el)],
@@ -38,7 +38,7 @@ const DECORATIONS: Rule[] = [
 ];
 
 // 装飾に当たるかがはっきりしないもの（警告）
-const SOFT_DECORATIONS: Rule[] = [
+export const SOFT_DECORATIONS: Rule[] = [
   ["w:color", "文字の色", (el) => notIn(el.get(W_VAL), [undefined, "auto", "000000"])
     && notIn(el.get(q("w:themeColor")), ["text1", "dark1"])],
   // 実アップロード検証：上付きは文書確認を通った（印刷結果は未確認。下付きは未確認）

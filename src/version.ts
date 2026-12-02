@@ -3,5 +3,5 @@
 // WEB_VERSION はブラウザ版そのものの版。画面・説明書だけを直したときはこちらだけを上げる。
 
 export const ENGINE_VERSION = "3.7.0";
-export const WEB_VERSION = "1.1.1";
+export const WEB_VERSION = "1.2.0";
 export const APP_TITLE = "e内容証明 送信エラーチェッカー";

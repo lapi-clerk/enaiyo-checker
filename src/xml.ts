@@ -2,10 +2,16 @@
 // （tag は "{名前空間}名前"、get・find・findall・iter・iterancestors）。
 //
 // ブラウザの DOMParser を使わないのは、ブラウザと試験（Node）で同じ動きにするため。
-// docx の XML に出てくるもの（要素・属性・名前空間・文字参照・CDATA）だけを扱う。
-// コメントと処理命令は読み飛ばす（lxml では子として数えるが、docx にはまず現れない）。
+// docx の XML に出てくるもの（要素・属性・名前空間・文字参照・CDATA・コメント・処理命令）を扱う。
+//
+// 自動修正のために、読んだ XML を書き戻せる（serializeXml）。書き戻しは Python 版が使う lxml と
+// 1 バイト単位で同じになるようにしてある（接頭辞・名前空間の宣言・属性の並び・要素の後ろの文字・
+// コメントを元のまま残し、文字の書き方〔&gt; や &#10; など〕も lxml に合わせる）。
+// コメントと処理命令は、lxml と同じく子として持つ（tag が COMMENT・PI のもの）。
 
 export const XML_NS = "http://www.w3.org/XML/1998/namespace";
+export const COMMENT = "#comment";
+export const PI = "#pi";
 
 export class XmlError extends Error {
   constructor(message: string) {
@@ -22,11 +28,58 @@ export class Element {
   children: Element[] = [];
   parent: Element | null = null;
   text: string | null = null;
+  /** 要素の後ろ（次の兄弟の前）にある文字。lxml と同じく要素と一緒に動く */
+  tail: string | null = null;
+  /** 読んだときの接頭辞（"" は既定の名前空間）。作った要素は null（書き出すときに決める） */
+  prefix: string | null = null;
+  /** この要素で宣言している名前空間 [接頭辞, URI]（元の並び） */
+  nsDecls: [string, string][] = [];
+  /** 属性ごとの読んだときの接頭辞 */
+  attrPrefix: Map<string, string> = new Map();
+  /** コメント・処理命令の中身（元のまま） */
+  raw = "";
 
   constructor(ns: string, localName: string) {
     this.ns = ns;
     this.localName = localName;
     this.tag = ns ? `{${ns}}${localName}` : localName;
+  }
+
+  /** lxml の el.set(name, value)（ある属性は位置を変えずに値だけ変える） */
+  set(name: string, value: string): void {
+    this.attrib.set(name, value);
+  }
+
+  /** 子の位置（lxml の parent.index(child)） */
+  index(child: Element): number {
+    const i = this.children.indexOf(child);
+    if (i < 0) throw new Error("子要素ではありません");
+    return i;
+  }
+
+  /** lxml の parent.remove(child)：後ろの文字（tail）ごと取り除く */
+  remove(child: Element): void {
+    this.children.splice(this.index(child), 1);
+    child.parent = null;
+  }
+
+  /** lxml の parent.insert(i, child)：元の親からは外して入れる */
+  insert(i: number, child: Element): void {
+    adoptNamespaces(child, this);
+    if (child.parent) child.parent.remove(child);
+    this.children.splice(i, 0, child);
+    child.parent = this;
+  }
+
+  append(child: Element): void {
+    this.insert(this.children.length, child);
+  }
+
+  /** lxml の parent.replace(old, new) */
+  replace(old: Element, el: Element): void {
+    const i = this.index(old);
+    this.remove(old);
+    this.insert(i, el);
   }
 
   get(name: string): string | undefined;
@@ -92,7 +145,7 @@ export class Element {
       for (const base of current) {
         const candidates = descendant ? Array.from(base.iter()).slice(1) : base.children;
         for (const el of candidates) {
-          if (el.tag !== tag && tag !== "*") continue;
+          if (el.tag !== tag && (tag !== "*" || isMisc(el))) continue;
           if (attrName !== null && el.attrib.get(attrName) !== attrValue) continue;
           if (!seen.has(el)) {
             seen.add(el);
@@ -105,6 +158,59 @@ export class Element {
     }
     return current;
   }
+}
+
+/** 名前空間 URI に対応する接頭辞を、自分から祖先へ向けて探す（見つからなければ null） */
+function lookupPrefix(el: Element | null, uri: string, attr: boolean): string | null {
+  for (let e = el; e; e = e.parent) {
+    for (const [p, u] of e.nsDecls) if (u === uri && !(attr && p === "")) return p;
+  }
+  return null;
+}
+
+/** 接頭辞に対応する URI を、自分から祖先へ向けて探す */
+function lookupUri(el: Element | null, prefix: string): string | null {
+  for (let e = el; e; e = e.parent) {
+    for (const [p, u] of e.nsDecls) if (p === prefix) return u;
+  }
+  return prefix === "" ? "" : null;
+}
+
+/**
+ * 要素を別の場所へ動かす前に、使っている接頭辞のうち移動先で見えなくなるものの宣言を要素自身に写す
+ * （lxml も移動した要素に宣言を付け直す）。
+ */
+function adoptNamespaces(el: Element, dest: Element): void {
+  if (!el.parent) return;
+  for (const e of el.iter()) {
+    const uses: [string, string][] = [];
+    if (e.prefix !== null && !isMisc(e)) uses.push([e.prefix, e.ns]);
+    for (const [key, p] of e.attrPrefix) {
+      const m = /^\{([^}]*)\}/.exec(key);
+      if (m && p !== "xml") uses.push([p, m[1]]);
+    }
+    for (const [p, uri] of uses) {
+      // 移動する部分の中で宣言されていれば、宣言ごと一緒に動く
+      let inside = false;
+      for (let a: Element | null = e; a && !inside; a = a === el ? null : a.parent) {
+        if (a.nsDecls.some(([dp]) => dp === p)) inside = true;
+      }
+      if (inside || lookupUri(dest, p) === uri) continue;
+      if (!el.nsDecls.some(([dp]) => dp === p)) el.nsDecls.push([p, uri]);
+    }
+  }
+}
+
+/** 新しい要素を作る（lxml の makeelement / SubElement） */
+export function makeElement(tag: string, parent: Element | null = null): Element {
+  const m = /^\{([^}]*)\}(.*)$/.exec(tag);
+  const el = m ? new Element(m[1], m[2]) : new Element("", tag);
+  if (parent) parent.append(el);
+  return el;
+}
+
+export function isMisc(el: Element): boolean {
+  return el.tag === COMMENT || el.tag === PI;
 }
 
 /** "w:p" → "{namespace}p"。属性名で接頭辞がないものは名前空間なし */
@@ -162,13 +268,28 @@ export function parseXml(source: string): Element {
   let root: Element | null = null;
   const baseScope = new Map<string, string>([["xml", XML_NS]]);
 
+  const appendMisc = (tag: string, raw: string) => {
+    const top = stack[stack.length - 1];
+    if (!top) return; // ルート要素の外のコメント・処理命令は、lxml でも書き戻さない
+    const el = new Element("", tag);
+    el.raw = raw;
+    el.parent = top.el;
+    top.el.children.push(el);
+    top.textClosed = true;
+  };
+
   const appendText = (text: string) => {
     const top = stack[stack.length - 1];
     if (!top) {
       if (text.trim()) throw new XmlError("ルート要素の外に文字があります");
       return;
     }
-    if (top.textClosed) return; // 子要素より後ろの文字（tail）は使わない
+    if (top.textClosed) {
+      // 子要素（コメントなどを含む）より後ろの文字は、その子の tail（lxml と同じ）
+      const last = top.el.children[top.el.children.length - 1];
+      last.tail = (last.tail ?? "") + text;
+      return;
+    }
     top.el.text = (top.el.text ?? "") + text;
   };
 
@@ -183,7 +304,7 @@ export function parseXml(source: string): Element {
     if (s.startsWith("<!--", i)) {
       const end = s.indexOf("-->", i + 4);
       if (end < 0) throw new XmlError("コメントが閉じていません");
-      if (stack.length) stack[stack.length - 1].textClosed = true;
+      appendMisc(COMMENT, s.slice(i, end + 3));
       i = end + 3;
     } else if (s.startsWith("<![CDATA[", i)) {
       const end = s.indexOf("]]>", i + 9);
@@ -193,7 +314,7 @@ export function parseXml(source: string): Element {
     } else if (s.startsWith("<?", i)) {
       const end = s.indexOf("?>", i + 2);
       if (end < 0) throw new XmlError("処理命令が閉じていません");
-      if (stack.length) stack[stack.length - 1].textClosed = true;
+      appendMisc(PI, s.slice(i, end + 2));
       i = end + 2;
     } else if (s.startsWith("<!DOCTYPE", i)) {
       // 内部サブセット（[...]）を含めて読み飛ばす
@@ -260,8 +381,12 @@ export function parseXml(source: string): Element {
       const uri = scope.get(prefix);
       if (prefix && uri === undefined) throw new XmlError(`名前空間の接頭辞 ${prefix} が宣言されていません`);
       const el = new Element(uri ?? "", local);
+      el.prefix = prefix;
       for (const [name, value] of rawAttrs) {
-        if (name === "xmlns" || name.startsWith("xmlns:")) continue;
+        if (name === "xmlns" || name.startsWith("xmlns:")) {
+          el.nsDecls.push([name === "xmlns" ? "" : name.slice(6), value]);
+          continue;
+        }
         const ai = name.indexOf(":");
         if (ai < 0) {
           el.attrib.set(name, value);
@@ -269,7 +394,9 @@ export function parseXml(source: string): Element {
           const ap = name.slice(0, ai);
           const auri = scope.get(ap);
           if (auri === undefined) throw new XmlError(`名前空間の接頭辞 ${ap} が宣言されていません`);
-          el.attrib.set(`{${auri}}${name.slice(ai + 1)}`, value);
+          const key = `{${auri}}${name.slice(ai + 1)}`;
+          el.attrib.set(key, value);
+          el.attrPrefix.set(key, ap);
         }
       }
       const parent = stack[stack.length - 1];
@@ -310,4 +437,83 @@ export function decodeXml(bytes: Uint8Array): string {
   } catch (e) {
     throw new XmlError(`文字コード ${label} として読めません`);
   }
+}
+
+// ---- 書き出し（lxml の etree.tostring(root, encoding="UTF-8") と同じ形） ----------------
+
+function escapeText(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r/g, "&#13;");
+}
+
+function escapeAttr(s: string): string {
+  return s
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+    .replace(/\n/g, "&#10;").replace(/\r/g, "&#13;").replace(/\t/g, "&#9;");
+}
+
+/** 要素を XML の文字列にする（XML 宣言は付けない。要素自身の tail は書かない） */
+export function serializeXml(root: Element): string {
+  const out: string[] = [];
+  let generated = 0;
+
+  const write = (el: Element, isRoot: boolean) => {
+    if (el.tag === COMMENT || el.tag === PI) {
+      out.push(el.raw);
+    } else {
+      const decls = el.nsDecls.slice();
+      const declared = (p: string) => decls.some(([dp]) => dp === p);
+      // 要素の接頭辞：読んだときのものが今も通じればそれを使い、だめなら探す（なければ宣言を足す）
+      let prefix: string | null = null;
+      if (el.prefix !== null && (declared(el.prefix) ? decls.find(([dp]) => dp === el.prefix)![1] : lookupUri(el.parent, el.prefix)) === el.ns) {
+        prefix = el.prefix;
+      } else {
+        const found = decls.find(([, u]) => u === el.ns)?.[0] ?? lookupPrefix(el.parent, el.ns, false);
+        if (found !== null && found !== undefined) prefix = found;
+        else if (!el.ns) prefix = "";
+        else {
+          prefix = `ns${generated++}`;
+          decls.push([prefix, el.ns]);
+        }
+      }
+      const attrs: string[] = [];
+      for (const [key, value] of el.attrib) {
+        const m = /^\{([^}]*)\}(.*)$/.exec(key);
+        if (!m) {
+          attrs.push(`${key}="${escapeAttr(value)}"`);
+          continue;
+        }
+        const [, uri, local] = m;
+        let ap: string | null = null;
+        if (uri === XML_NS) ap = "xml";
+        else {
+          const orig = el.attrPrefix.get(key);
+          const resolve = (p: string) => (declared(p) ? decls.find(([dp]) => dp === p)![1] : lookupUri(el.parent, p));
+          if (orig !== undefined && resolve(orig) === uri) ap = orig;
+          else {
+            ap = decls.find(([p, u]) => u === uri && p !== "")?.[0] ?? lookupPrefix(el.parent, uri, true);
+            if (ap === null || ap === undefined) {
+              ap = `ns${generated++}`;
+              decls.push([ap, uri]);
+            }
+          }
+        }
+        attrs.push(`${ap}:${local}="${escapeAttr(value)}"`);
+      }
+      const name = prefix ? `${prefix}:${el.localName}` : el.localName;
+      let head = `<${name}`;
+      for (const [p, u] of decls) head += ` ${p ? `xmlns:${p}` : "xmlns"}="${escapeAttr(u)}"`;
+      for (const a of attrs) head += ` ${a}`;
+      if (!el.children.length && el.text === null) {
+        out.push(head + "/>");
+      } else {
+        out.push(head + ">");
+        if (el.text !== null) out.push(escapeText(el.text));
+        for (const c of el.children) write(c, false);
+        out.push(`</${name}>`);
+      }
+    }
+    if (!isRoot && el.tail !== null) out.push(escapeText(el.tail));
+  };
+  write(root, true);
+  return out.join("");
 }
