@@ -446,7 +446,7 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
 <body>
 <header class="app">
   <span class="name">e内容証明 送信エラーチェッカー</span>
-  <span class="ver">ブラウザ版 1.1.0（判定は v3.7.0 と同じ）</span>
+  <span class="ver">ブラウザ版 1.1.1（判定は v3.7.0 と同じ）</span>
   <div class="actions"><button type="button" class="sub" id="help-open">使い方</button></div>
 </header>
 
@@ -509,8 +509,19 @@ details.finding > summary:hover { background: var(--accent-soft); border-radius:
       </ul>
       <h3>ファイルの扱い</h3>
       <p>ファイルは、このページの中（お使いのパソコンのブラウザの中）だけで読み、インターネットには送りません。
-        ページ自体が外部と通信できない設定（Content-Security-Policy）になっています。
-        インターネットにつながっていないパソコンでも、このページを保存して開けば使えます。</p>
+        ページ自体が外部と通信できない設定（Content-Security-Policy）になっています。</p>
+      <h3>パソコンに保存して使う</h3>
+      <p>このページは 1 つのファイルでできているので、保存すればインターネットにつながっていないパソコンでも使えます。</p>
+      <ol>
+        <li>このページを開いたまま、キーボードの Ctrl + S を押します（Mac は ⌘ + S）。</li>
+        <li>保存の画面の「ファイルの種類」で、「HTML のみ」と書かれたものを選んで保存します。</li>
+        <li>保存したファイルをダブルクリックすると、ブラウザで開いて使えます。</li>
+      </ol>
+      <p>保存したファイルは自動では新しくなりません。画面上部の版の番号（「ブラウザ版 1.1.1」など）が公開ページと違っていたら、保存し直してください。</p>
+      <h3>結果を保存する</h3>
+      <p>結果の画面の「結果を保存する」を押すと、結果をテキストファイルとしてダウンロードします。
+        「結果をコピーする」なら、メールなどに貼り付けられます。見つかった箇所の前後の文字（本文の一部）も入るので、
+        外へ送るときは中身を確かめてください。</p>
       <h3>判定の根拠</h3>
       <p>日本郵便の作成規定・よくある質問と、架空の文書を実際に「文書確認」まで進めた検証結果にもとづいています。
         検証できていない項目は「推定」として警告にとどめています。</p>
@@ -3424,7 +3435,7 @@ ${errorText(e)}`,
 
   // src/version.ts
   var ENGINE_VERSION = "3.7.0";
-  var WEB_VERSION = "1.1.0";
+  var WEB_VERSION = "1.1.1";
   var APP_TITLE = "e内容証明 送信エラーチェッカー";
 
   // src/ui/wording.ts
