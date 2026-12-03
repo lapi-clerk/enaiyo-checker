@@ -11,6 +11,7 @@ import {
 } from "./file.ts";
 import {
   check_char_spacing, check_decorations, check_distribute, check_east_asian_layout, check_hidden_text,
+  check_link_format_left,
 } from "./formatting.ts";
 import {
   check_blank_pages, check_frames, check_indent, check_layout, check_line_spacing, check_pages,
@@ -33,7 +34,8 @@ export const ALL_CHECKS: [string, Check][] = [
   ["check_hyperlinks", check_hyperlinks], ["check_distribute", check_distribute], ["check_revisions", check_revisions],
   ["check_comments", check_comments], ["check_hidden_text", check_hidden_text],
   ["check_characters", check_characters], ["check_symbols", check_symbols], ["check_fonts", check_fonts],
-  ["check_font_size", check_font_size], ["check_decorations", check_decorations], ["check_objects", check_objects],
+  ["check_font_size", check_font_size], ["check_decorations", check_decorations],
+  ["check_link_format_left", check_link_format_left], ["check_objects", check_objects],
   ["check_math", check_math], ["check_tables", check_tables], ["check_merge_fields", check_merge_fields],
   ["check_fields", check_fields], ["check_char_spacing", check_char_spacing],
   ["check_east_asian_layout", check_east_asian_layout], ["check_content_controls", check_content_controls],

@@ -36,7 +36,7 @@ export function fixOptions(init: Partial<FixOptions> = {}): FixOptions {
 export const FIX_LABELS: Record<FixKey, string> = {
   revisions: "変更履歴をすべて反映",
   comments: "コメントを削除",
-  hyperlinks: "ハイパーリンクを解除（文字は残す）",
+  hyperlinks: "ハイパーリンクを解除（文字は残す。リンクの名残の色・下線の指定も外す）",
   fields: "フィールドを通常の文字に変換",
   content_controls: "入力枠（コンテンツコントロール）を外す",
   hidden_text: "隠し文字を削除",
@@ -64,7 +64,7 @@ export const FIX_NOTES: Partial<Record<FixKey, string>> = {
 /** 判定項目 ID → それを直す修正項目 */
 export const FINDING_TO_OPTION: Record<string, FixKey> = {
   REVISIONS: "revisions", TRACK_CHANGES_ON: "revisions", COMMENTS: "comments",
-  HYPERLINK: "hyperlinks", FIELD: "fields", CONTENT_CONTROL: "content_controls",
+  HYPERLINK: "hyperlinks", LINK_FORMAT_LEFT: "hyperlinks", FIELD: "fields", CONTENT_CONTROL: "content_controls",
   HIDDEN_TEXT: "hidden_text", CHAR_SPACING: "char_spacing",
   EAST_ASIAN_LAYOUT: "east_asian_layout", SPECIAL_HYPHEN: "special_hyphens", CHARS_NOT_JIS: "chars",
   TEMPLATE_MARK: "template_mark",

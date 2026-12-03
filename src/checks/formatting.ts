@@ -56,6 +56,47 @@ function findDecorations(ctx: CheckContext, r: Element, table: Rule[]): string[]
 
 type Bucket = Map<string, [number, Location[]]>;
 
+/**
+ * run に直接付いた「下線なし」と「色：自動」の組。両方あれば [u, color] を返す。
+ * ハイパーリンクの青字・下線を手で消したときの名残で、ハイパーリンクを解除してもこれが残っていた文書は
+ * e内容証明のアップロードでエラーになり、この 2 つを消すと通った（2026-12-03 の実例。どちらが原因かは未確認）
+ */
+export function linkFormatLeft(r: Element): [Element, Element] | null {
+  const rpr = r.find("w:rPr", NS);
+  if (rpr === null) return null;
+  const u = rpr.find("w:u", NS);
+  const color = rpr.find("w:color", NS);
+  if (u !== null && u.get(W_VAL) === "none" && color !== null && color.get(W_VAL) === "auto") return [u, color];
+  return null;
+}
+
+/** ハイパーリンクの外にある「下線なし」「色：自動」の組（リンク内はハイパーリンクの項目と自動修正で扱う） */
+export function check_link_format_left(report: Report, ctx: CheckContext): void {
+  const locs: Location[] = [];
+  let n = 0;
+  for (const [part, r] of ctx.runs()) {
+    const text = runText(r);
+    if (!strip(text) || linkFormatLeft(r) === null) continue;
+    let inLink = false;
+    for (const _ of r.iterancestors(q("w:hyperlink"))) inLink = true;
+    if (inLink) continue;
+    n += 1;
+    if (locs.length < 3) locs.push(ctx.location(part, r, shorten(text, 30), "下線なし・色：自動"));
+  }
+  if (!n) return;
+  const f = report.add(new Finding(
+    "LINK_FORMAT_LEFT", "warning", `「下線なし」「色：自動」が直接付いた文字があります（${n}箇所）`,
+    "ハイパーリンクの青字・下線を手で消したときに残る書式です。見た目は変わりませんが、実例：ハイパーリンクを" +
+      "解除した後もこの指定が残っていた文書は e内容証明のアップロードでエラーになり、この指定を消すと通りました" +
+      "（下線と色のどちらが原因かは未確認）。",
+    ["「修正版を作成」で指定を外す（見た目は変わりません）",
+      "Word で直す場合は、該当の文字を選んで Ctrl+スペースで文字の書式を解除し、必要なら文字サイズ・太字を付け直す"],
+  ));
+  f.locations = locs;
+  f.count = n;
+  f.auto_fixable = true;
+}
+
 export function check_decorations(report: Report, ctx: CheckContext): void {
   const hard: Bucket = new Map();
   const soft: Bucket = new Map();

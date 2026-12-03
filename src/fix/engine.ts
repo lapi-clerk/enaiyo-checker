@@ -8,7 +8,7 @@ import { strip } from "../py.ts";
 import { Element, makeElement } from "../xml.ts";
 import { normalizeFont, StyleResolver, themeFonts } from "../checks/context.ts";
 import { hasTemplateMark } from "../checks/file.ts";
-import { DECORATIONS, type Rule, SOFT_DECORATIONS } from "../checks/formatting.ts";
+import { DECORATIONS, linkFormatLeft, type Rule, SOFT_DECORATIONS } from "../checks/formatting.ts";
 import {
   ALLOWED_FONTS, MERGE_FIELD_KINDS, MIN_MARGINS, minMarginTwips, TEMPLATE_UI_PART, TEMPLATE_UI_REL_TYPE, TEMPLATE_UI_XML,
 } from "../checks/rules.ts";
@@ -318,10 +318,20 @@ export class Fixer {
     return ids;
   }
 
+  /**
+   * リンクの文字から、Hyperlink の文字スタイルと、直接付いた色・下線の指定を外す
+   * （Word で「ハイパーリンクの削除」をしたときと同じ）。青字・下線を消すために手で付けた「色：自動」
+   * 「下線なし」が残ると、e内容証明のアップロードでエラーになった実例がある（checks/formatting.ts の linkFormatLeft）
+   */
   private stripLinkStyle(runs: Iterable<Element>, styleIds: Set<string>): void {
-    for (const r of runs) {
-      const rs = r.find("w:rPr/w:rStyle", NS);
+    for (const r of Array.from(runs)) {
+      const rpr = r.find("w:rPr", NS);
+      if (rpr === null) continue;
+      const rs = rpr.find("w:rStyle", NS);
       if (rs !== null && styleIds.has(rs.get(W_VAL) as string)) remove(rs);
+      for (const tag of ["w:color", "w:u"]) {
+        for (const el of rpr.findall(tag, NS)) remove(el);
+      }
     }
   }
 
@@ -338,6 +348,18 @@ export class Fixer {
     }
     n += this.fixFields((kind) => kind === "HYPERLINK", null, styleIds);
     this.log("ハイパーリンクを解除", n);
+    // リンクの外に残っている名残（以前にリンクを解除した文字など）。見た目の変わらない組だけを外す
+    let left = 0;
+    for (const root of this.allRoots()) {
+      for (const r of Array.from(root.iter(W_R))) {
+        const pair = linkFormatLeft(r);
+        if (pair) {
+          for (const el of pair) remove(el);
+          left += 1;
+        }
+      }
+    }
+    this.log("リンクの名残の書式（下線なし・色：自動）を解除", left);
   }
 
   private removeUnusedHyperlinkRels(partName: string, root: Element): void {
