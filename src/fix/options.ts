@@ -21,6 +21,7 @@ export const FIX_DEFAULTS = {
   merge_fields: false, // 差込フィールドを文字に変換（表示中の値が正しいとは限らないので初期状態オフ）
   margins: true, // 余白を規定の最小値まで広げる（足りない分だけ）
   symbols: false, // JIS X 0213 の記号（①・㈱ など）も置き換える（文書確認を通った実例があるので初期状態オフ）
+  variants: false, // β：異体字（髙・﨑・𠮷 など）を一般的な字に置き換える（氏名・地名が変わるので初期状態オフ）
   template_mark: true, // 公式雛形の印（識別データ）を足す
 };
 
@@ -50,7 +51,8 @@ export const FIX_LABELS: Record<FixKey, string> = {
   fonts: "日本語のフォントを「ＭＳ 明朝」「ＭＳ ゴシック」に変更（見た目が変わります）",
   merge_fields: "差込フィールドを、いま表示されている文字に変換",
   margins: "余白を規定の最小値まで広げる（足りない分だけ）",
-  symbols: "記号を一般的な表記に置き換え（① →（１）、㈱ →（株）など）",
+  symbols: "記号を一般的な表記に置き換え（① → (1)、㈱ →（株）など）",
+  variants: "β：異体字を一般的な字に置き換え（髙 → 高、﨑 → 崎、𠮷 → 吉 など。氏名・地名の字が変わります）",
   template_mark: "公式雛形の印（識別データ）を足す（本文・書式は変えません）",
 };
 
@@ -59,6 +61,8 @@ export const FIX_NOTES: Partial<Record<FixKey, string>> = {
   fonts: "文字の幅や行の折り返しが変わり、ページ数が増えることがあります。",
   merge_fields: "表示されている文字が正しい差込データとは限りません。変換後の内容を必ず確認してください。",
   symbols: "「①」は実アップロード検証で文書確認を通りました。表示に問題がなければ置き換えは不要です。",
+  variants: "試験的な機能（β）です。相手方や本人の氏名・地名の字が変わります。表記を変えてよいか確かめてから選び、" +
+    "置き換えた字を修正版で必ず確認してください。",
 };
 
 /** 判定項目 ID → それを直す修正項目 */
@@ -70,7 +74,7 @@ export const FINDING_TO_OPTION: Record<string, FixKey> = {
   TEMPLATE_MARK: "template_mark",
   DECORATION: "decorations", DECORATION_SOFT: "colors", FONT_EASTASIA: "fonts",
   MERGE_FIELD: "merge_fields", MARGIN_MIN: "margins",
-  CHARS_X0213: "symbols", DISTRIBUTE_PARAGRAPH: "distribute", CHAR_SCALE: "char_spacing",
+  CHARS_X0213: "symbols", CIRCLED_SERIES: "chars", CHARS_VARIANT: "variants", DISTRIBUTE_PARAGRAPH: "distribute", CHAR_SCALE: "char_spacing",
 };
 
 /** レポートで見つかった項目に対応する修正項目（表示順） */

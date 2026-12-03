@@ -1,7 +1,8 @@
 // 文字・フォント・文字サイズの検査（Python 版 checks/text.py）
 
 import {
-  canReplace, CHAR_OK, CHAR_X0213_SYMBOL, charClass, describeChar, REPLACEMENTS, symbolEvidence, VARIANT_HINTS,
+  canReplace, CHAR_OK, CHAR_X0213_SYMBOL, charClass, CIRCLED_NUMBERS, describeChar, isNgCircled, REPLACEMENTS,
+  symbolEvidence, VARIANT_HINTS,
 } from "../charset.ts";
 import { areaOf, around, iterTag, NS, paragraphText, q, runText, shorten } from "../docx.ts";
 import { Finding, Location, Report } from "../model.ts";
@@ -158,6 +159,15 @@ export function check_characters(report: Report, ctx: CheckContext): void {
     }
   }
   reportX0213Symbols(report, symbols);
+  reportCircledSeries(report, symbols, found);
+  const variants: Bucket = new Map();
+  for (const [c, entry] of Array.from(found)) {
+    if (VARIANT_HINTS.has(c)) {
+      variants.set(c, entry);
+      found.delete(c);
+    }
+  }
+  reportVariants(report, variants);
   if (!found.size) return;
 
   const fixable = (c: string) => canReplace(c);
@@ -193,7 +203,7 @@ export function check_characters(report: Report, ctx: CheckContext): void {
       "記号は、㉒〜㊱・㊿・⓪・㋿・㍿・㎥ などが実際に「規定外の文字コードが存在します。」のエラーになりました" +
       "（Windows の文字コードにない記号は、検証した21文字のうち20文字がエラー）。\n" +
       lines.join("\n"),
-    ["［手作業］の文字は、Wordで Ctrl+F で探して一般的な字に書き換える（例：髙 → 高、﨑 → 崎）",
+    ["［手作業］の文字は、Wordで Ctrl+F で探して一般的な字や別の言い方に書き換える",
       "［自動］の文字は「修正版を作成」で置き換えられる（例：㎥ → 立方メートル）"],
   ));
   f.locations = locs;
@@ -201,6 +211,58 @@ export function check_characters(report: Report, ctx: CheckContext): void {
   f.count = bucketCount(found);
   f.auto_fixable = autoKinds.length > 0;
   f.partial_fix = autoKinds.length > 0 && manualKinds.length > 0;
+}
+
+/**
+ * 使用できない丸数字（㉒ 以上・⓪）と、使える丸数字（①〜㉑）が両方あるとき。番号の書き方がそろうよう、
+ * 修正版では ①〜㉑ も (1) の形に置き換えることを知らせる（⑳ までしかない文書では丸数字をそのまま残す）
+ */
+function reportCircledSeries(report: Report, symbols: Bucket, found: Bucket): void {
+  const ng = Array.from(found.keys()).filter(isNgCircled);
+  const ok = Array.from(symbols.keys()).filter((c) => CIRCLED_NUMBERS.has(c));
+  if (!ng.length || !ok.length) return;
+  const f = report.add(new Finding(
+    "CIRCLED_SERIES", "warning", "㉒ 以上の丸数字があるため、①〜㉑ も (1) の形にそろえます",
+    `㉒ 以上の丸数字（${ng.join("・")}）は使用できないため、修正版では (22) の形に置き換えます。` +
+      `番号の書き方がそろうよう、①〜㉑（${ok.join("・")}）も (1) の形に置き換えます。` +
+      "⑳ までしかない文書では、丸数字はそのまま残します。",
+    ["「修正版を作成」の「使用できない文字を置き換え」でまとめて置き換える",
+      "Word で直す場合は、丸数字をすべて (1) の形に書き換える"],
+    { sensitive: true },
+  ));
+  f.locations = ok.flatMap((c) => symbols.get(c)![1]).slice(0, 3);
+  f.count = ok.reduce((n, c) => n + symbols.get(c)![0], 0);
+  f.auto_fixable = true;
+}
+
+/**
+ * 一般的な字の候補がある異体字（髙 → 高、﨑 → 崎、𠮷 → 吉 など）。使用できない文字なのでエラー。
+ * 氏名・地名に多く、置き換えると相手方・本人の表記が変わるため、自動修正は β（初期状態オフ）にする
+ */
+function reportVariants(report: Report, variants: Bucket): void {
+  if (!variants.size) return;
+  const lines: string[] = [];
+  const locs: Location[] = [];
+  for (const [ch, [count, chLocs]] of variants) {
+    const [, code, visible] = describeChar(ch);
+    lines.push(`「${visible || code}」${code} ×${count} → 候補「${VARIANT_HINTS.get(ch)}」`);
+    for (const loc of chLocs) {
+      loc.detail = visible || code;
+      locs.push(loc);
+    }
+  }
+  const f = report.add(new Finding(
+    "CHARS_VARIANT", "error", `一般的な字に置き換えられる異体字が ${variants.size} 種類あります`,
+    "髙・﨑・𠮷 などの異体字は JIS第1・第2水準にないため使用できません（「使用できない文字」と同じエラーになります）。" +
+      "氏名・地名に多い字です。置き換えると表記が変わるので、相手方・本人の表記を変えてよいか確かめてください。\n" +
+      lines.join("\n"),
+    ["Word で Ctrl+H（置換）を開き、候補の字に置き換える",
+      "「修正版を作成」の「異体字を一般的な字に置き換え（β）」でも置き換えられる（初期状態はオフ。置き換えた字は結果に表示されます）"],
+    { sensitive: true },
+  ));
+  f.locations = locs;
+  f.count = bucketCount(variants);
+  f.auto_fixable = true;
 }
 
 /** JIS X 0213 には収録されているが JIS X 0208 にはない記号（①・㈱・㎡ など） */
@@ -224,7 +286,7 @@ function reportX0213Symbols(report: Report, symbols: Bucket): void {
       "実アップロード検証では ①・⑳・㉑・㎡・㎝・㈱・№・Ⅰ・㍻ など18文字が文書確認を通りました（印刷結果は未確認）。" +
       "「文書確認」画面で正しく表示されるか確認してください。\n" + lines.join("\n"),
     ["「文書確認」画面で正しく表示されることを確認する",
-      "心配な場合は「修正版を作成」で一般的な表記に置き換える（例：① →（１）、㈱ →（株）、㎡ → 平方メートル）"],
+      "心配な場合は「修正版を作成」で一般的な表記に置き換える（例：① → (1)、㈱ →（株）、㎡ → 平方メートル）"],
     { sensitive: true },
   ));
   f.locations = locs;

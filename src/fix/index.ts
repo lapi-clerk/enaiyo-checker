@@ -2,11 +2,11 @@
 //
 // ファイルはブラウザの中で直し、できたファイルは利用者のパソコンに保存させるだけで、どこにも送らない。
 
-import { replaceChars } from "../charset.ts";
+import { needsCircledSeries, replaceChars } from "../charset.ts";
 import { checkFile } from "../checks/index.ts";
 import { MAX_FILE_NAME } from "../checks/rules.ts";
 import { splitName } from "../checks/file.ts";
-import { DocxPackage } from "../docx.ts";
+import { DocxPackage, W_T } from "../docx.ts";
 import type { Report } from "../model.ts";
 import { isEawFWA } from "../py.ts";
 import { Fixer, type FitTextChange } from "./engine.ts";
@@ -60,13 +60,19 @@ export async function fixFile(
   }
   // 修正後にあるべき本文：意図して取り除く部分（隠し文字・ルビ・変更履歴の削除分）を除き、
   // 環境依存文字の置き換えを段落ごとに再現したもの
+  // 使用できない丸数字（㉒ 以上）があれば、①〜㉑ も (1) の形にそろえる（修正前の本文で決める）
+  const circled = options.chars && needsCircledSeries(
+    pkg.textParts().flatMap((part) => Array.from(part.root.iter(W_T), (t) => t.text ?? "")),
+  );
   const expected = documentText(pkg, {
     skipHidden: options.hidden_text, skipRuby: options.east_asian_layout, skipMoved: options.revisions,
-    transform: options.chars || options.symbols ? (t) => replaceChars(t, options.symbols)[0] : null,
+    transform: options.chars || options.symbols || options.variants
+      ? (t) => replaceChars(t, options.symbols, options.variants, circled)[0] : null,
   });
   const actions: string[] = [];
   const actionsRedacted: string[] = [];
   const fixer = new Fixer(pkg, actions, actionsRedacted);
+  fixer.circledSeries = circled;
   fixer.run(options, fitTextMode);
   const output = await pkg.save();
   const outputName = defaultOutputName(fileName);

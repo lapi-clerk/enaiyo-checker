@@ -69,15 +69,44 @@ export function canReplace(ch: string): boolean {
  * 置き換え可能な文字を置き換える（Python 版 replace_chars）。戻り値: [新しい文字列, {元の文字: 回数}]
  * 半角カナは置き換えない（そのままで文書確認を通るため。checks/text.ts の isHalfKana）。
  * includeSymbols=false のときは、JIS X 0213 の記号（①・㈱ など）は残す。
+ * includeVariants=true のときは、異体字（髙・﨑・𠮷 など。VARIANT_HINTS）も一般的な字に置き換える（β）。
+ * includeCircled=true のときは、使える丸数字（①〜㉑）も (1) の形に置き換える（needsCircledSeries）。
  */
-export function replaceChars(text: string, includeSymbols = true): [string, Map<string, number>] {
+/** 丸数字（①〜⑳・㉑〜㊿・⓪）。㉒ 以上と ⓪ は使用できない文字、①〜㉑ は使える（実例あり） */
+export const CIRCLED_NUMBERS = new Set<string>([
+  ...Array.from({ length: 20 }, (_, i) => String.fromCodePoint(0x2460 + i)),
+  ...Array.from({ length: 15 }, (_, i) => String.fromCodePoint(0x3251 + i)),
+  ...Array.from({ length: 15 }, (_, i) => String.fromCodePoint(0x32b1 + i)),
+  "⓪",
+]);
+
+export function isNgCircled(ch: string): boolean {
+  return CIRCLED_NUMBERS.has(ch) && charClass(ch) !== CHAR_X0213_SYMBOL;
+}
+
+/**
+ * 使用できない丸数字（㉒ 以上・⓪）があるか。あれば修正版で ①〜㉑ も (1) の形にそろえる
+ * （番号の書き方が混ざらないように。⑳ までしかない文書では丸数字をそのまま残す）
+ */
+export function needsCircledSeries(texts: Iterable<string>): boolean {
+  for (const t of texts) for (const ch of t) if (isNgCircled(ch)) return true;
+  return false;
+}
+
+export function replaceChars(
+  text: string, includeSymbols = true, includeVariants = false, includeCircled = false,
+): [string, Map<string, number>] {
   const counts = new Map<string, number>();
   let out = "";
   for (const ch of text) {
     const repl = REPLACEMENTS.get(ch);
-    if (repl !== undefined && (includeSymbols || charClass(ch) !== CHAR_X0213_SYMBOL)) {
+    if (repl !== undefined && (includeSymbols || charClass(ch) !== CHAR_X0213_SYMBOL ||
+      (includeCircled && CIRCLED_NUMBERS.has(ch)))) {
       counts.set(ch, (counts.get(ch) ?? 0) + 1);
       out += repl;
+    } else if (includeVariants && VARIANT_HINTS.has(ch)) {
+      counts.set(ch, (counts.get(ch) ?? 0) + 1);
+      out += VARIANT_HINTS.get(ch);
     } else {
       out += ch;
     }

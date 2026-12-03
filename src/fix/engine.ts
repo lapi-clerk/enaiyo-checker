@@ -1,6 +1,6 @@
 // 自動修正の本体（文書の XML を書き換える）。Python 版 fixer/engine.py と同じ処理・同じ順序・同じ文面
 
-import { REPLACEMENTS, replaceChars } from "../charset.ts";
+import { REPLACEMENTS, replaceChars, VARIANT_HINTS } from "../charset.ts";
 import {
   collectFields, DocxPackage, fitTextGroups, iterTag, NS, onOff, q, type TextPart, twips, W_R, W_T, W_VAL,
 } from "../docx.ts";
@@ -49,6 +49,7 @@ export class Fixer {
   styles: Element | null;
   styleChanges = 0;
   fitTextChanges: FitTextChange[] = [];
+  circledSeries = false; // ①〜㉑ も (1) の形にそろえるか（fixFile が修正前の本文から決める）
 
   constructor(pkg: DocxPackage, actions: string[], actionsRedacted: string[]) {
     this.pkg = pkg;
@@ -101,7 +102,7 @@ export class Fixer {
     if (o.char_spacing) this.fixCharSpacing();
     if (o.east_asian_layout) this.fixEastAsianLayout();
     if (o.special_hyphens) this.fixSpecialHyphens();
-    if (o.chars || o.symbols) this.fixChars(o.symbols);
+    if (o.chars || o.symbols || o.variants) this.fixChars(o.symbols, o.variants, o.chars && this.circledSeries);
     if (o.decorations) this.fixRprItems(DECORATIONS, "文字の装飾を解除");
     if (o.colors) this.fixRprItems(SOFT_DECORATIONS, "文字の色・蛍光ペンを解除");
     if (o.fonts) this.fixFonts();
@@ -526,12 +527,12 @@ export class Fixer {
     this.log("特殊なハイフンを置き換え", n);
   }
 
-  fixChars(includeSymbols = false): void {
+  fixChars(includeSymbols = false, includeVariants = false, includeCircled = false): void {
     const total = new Map<string, number>();
     for (const root of this.allRoots()) {
       for (const t of root.iter(W_T)) {
         if (!t.text) continue;
-        const [neu, counts] = replaceChars(t.text, includeSymbols);
+        const [neu, counts] = replaceChars(t.text, includeSymbols, includeVariants, includeCircled);
         if (counts.size) {
           t.text = neu;
           if (neu !== strip(neu)) t.set(XML_SPACE, "preserve");
@@ -539,15 +540,21 @@ export class Fixer {
         }
       }
     }
-    if (total.size) {
-      const keys = Array.from(total.keys());
-      const detail = keys.slice(0, 10)
-        .map((k) => `${strip(k) ? k : pyRepr(k)}→${REPLACEMENTS.get(k)}`)
-        .join("、");
-      let sum = 0;
-      for (const v of total.values()) sum += v;
-      this.log("環境依存文字を置き換え", sum, detail + (keys.length > 10 ? " ほか" : ""));
-    }
+    const chars = new Map(Array.from(total).filter(([k]) => REPLACEMENTS.has(k)));
+    const variants = new Map(Array.from(total).filter(([k]) => !REPLACEMENTS.has(k)));
+    this.logReplaced("環境依存文字を置き換え", chars, REPLACEMENTS);
+    this.logReplaced("β：異体字を置き換え（氏名・地名の表記を確認してください）", variants, VARIANT_HINTS);
+  }
+
+  private logReplaced(label: string, counts: Map<string, number>, table: Map<string, string>): void {
+    if (!counts.size) return;
+    const keys = Array.from(counts.keys());
+    const detail = keys.slice(0, 10)
+      .map((k) => `${strip(k) ? k : pyRepr(k)}→${table.get(k)}`)
+      .join("、");
+    let sum = 0;
+    for (const v of counts.values()) sum += v;
+    this.log(label, sum, detail + (keys.length > 10 ? " ほか" : ""));
   }
 
   removeEmptyRuns(): void {
